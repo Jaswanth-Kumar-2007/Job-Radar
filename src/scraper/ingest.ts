@@ -275,16 +275,21 @@ async function claimDue(limit: number): Promise<CompanyRow[]> {
   return r.rows;
 }
 
+/** Counters for this process, shown as progress lines and in the final summary of a scheduled run. */
+export const runStats = { ok: 0, failed: 0, rateLimited: 0, jobs: 0, started: Date.now() };
+
 export async function processCompany(c: CompanyRow) {
   return sems[c.ats].run(async () => {
     try {
       const r = await ingestCompany(c);
       await recordSuccess(c, r.open);
+      runStats.ok++; runStats.jobs += r.seen;
       log(`✓ ${c.name} (${c.ats}) ${r.seen} jobs`);
       return true;
     } catch (e) {
       let verdict = "retry";
       try { verdict = await recordFailure(c, e); } catch (e2) { log(`! could not record failure for ${c.key}: ${(e2 as Error).message}`); }
+      if (verdict === "rate-limited") runStats.rateLimited++; else runStats.failed++;
       log(`✗ ${c.name} (${c.ats}) [${verdict}] ${(e as Error).message}`);
       return false;
     }
@@ -307,7 +312,7 @@ const running = new Set<string>();
  */
 export async function pump(stop: { stopped: boolean }, exitWhenIdle = false) {
   const inflight = new Set<Promise<unknown>>();
-  let dbBackoff = 2000, lastMaint = 0;
+  let dbBackoff = 2000, lastMaint = 0, lastProgress = Date.now();
   while (!stop.stopped) {
     try {
       await setMeta("worker_heartbeat", new Date().toISOString());
@@ -323,6 +328,10 @@ export async function pump(stop: { stopped: boolean }, exitWhenIdle = false) {
         }
       }
       dbBackoff = 2000;
+      if (exitWhenIdle && Date.now() - lastProgress > 120_000) { // quiet stretches (slow or rate-limited sites) should not look like a hang
+        lastProgress = Date.now();
+        log(`… working: ${runStats.ok} ok, ${runStats.rateLimited} rate-limited, ${runStats.failed} failed so far, ${inflight.size} running (${Math.round((Date.now() - runStats.started) / 60000)} min in)`);
+      }
       if (exitWhenIdle && !claimed && !inflight.size) break;
       await sleep(claimed ? 300 : inflight.size ? 2000 : 5000);
     } catch (e) { // DB down or other unexpected failure: back off and keep the worker alive
