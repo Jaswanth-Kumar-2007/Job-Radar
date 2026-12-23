@@ -13,7 +13,7 @@ type Ret = {
   age: { due_now: number; next_7d: number; next_8_14d: number; next_15_30d: number } | null;
   tombstones: number | null; jobsDatabaseBytes: number | null; lastCleanup: Last | null;
 };
-type Ov = { worker: { alive: boolean; lastHeartbeat: string | null }; summary: { total: number; healthy: number; retrying: number; quarantined: number; pending: number }; problems: Prob[]; sources: Src[]; dueNow: number; users: number; db: { using: string; users?: string; jobs?: string; split?: boolean; lastError: string | null }; retention: Ret; canDispatch: boolean };
+type Ov = { worker: { alive: boolean; lastHeartbeat: string | null }; summary: { total: number; healthy: number; retrying: number; quarantined: number; pending: number }; problems: Prob[]; sources: Src[]; dueNow: number; users: number; db: { using: string; users?: string; jobs?: string; split?: boolean; lastError: string | null }; retention: Ret; canDispatch: boolean; lastRun: string | null; autoStart: string | null };
 
 const n = (x: number | null | undefined) => (x ?? 0).toLocaleString();
 const mb = (b: number | null) => (b == null ? "n/a" : b > 1e9 ? `${(b / 1e9).toFixed(2)} GB` : `${Math.round(b / 1e6)} MB`);
@@ -67,6 +67,7 @@ export default function AdminPanel() {
         <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
           <button className="btn primary" disabled={busy} onClick={() => fetchNow({ scope: "all" }, "Fetch all", "Fetch every source now? It can take up to an hour.")}>Fetch data now</button>
           <button className="btn" disabled={busy} onClick={() => fetchNow({ scope: "failing" }, "Retry failing")}>Retry failing only</button>
+          <span className="muted small">Last full scraper run: {ov.lastRun ? ago(ov.lastRun) : "never"}. {ov.canDispatch ? <>If it is overdue (over ~95 min) the website restarts it by itself{ov.autoStart ? `; last automatic restart ${ago(ov.autoStart)}` : ""}.</> : ""}</span>
           {!ov.canDispatch && <span className="muted small">Instant start is off: add GITHUB_REPO and GITHUB_DISPATCH_TOKEN on Vercel. Until then the hourly run does the fetching.</span>}
         </div>
         {msg && <p className="ok">{msg}</p>}

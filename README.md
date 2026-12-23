@@ -208,6 +208,8 @@ Production runs on Vercel (website), GitHub Actions (scraper), Supabase, Neon an
 | `ingest.yml` | hourly, or the admin's "Fetch data now" | scrape sources, close and delete old jobs, create notifications |
 | `sync-standby.yml` | daily | mirror recent jobs from Neon into TiDB |
 
+**Self-healing.** GitHub can start scheduled runs late, and it switches scheduled workflows off after 60 days without repository activity. The website watches for that: a daily Vercel Cron job (`/api/cron/keepalive`) and a once-per-visit ping (`/api/tick`) check when the scraper last finished. If it is overdue (about 95 minutes), they re-enable the workflow and start it through the GitHub API. Nothing happens when a run is fresh, queued or running. Needs `GITHUB_REPO` and `GITHUB_DISPATCH_TOKEN` on Vercel. Vercel's free plan allows cron only once a day, which is why visits are used as the extra trigger.
+
 Docker alternative: `docker compose --profile full up -d --build` runs the database, web app and an always-on worker. `Dockerfile.web` and `Dockerfile.worker` work on any host with Postgres.
 
 ## Configuration
