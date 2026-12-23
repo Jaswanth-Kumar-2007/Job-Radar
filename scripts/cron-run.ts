@@ -1,6 +1,6 @@
 /** One scheduled pass for free hosts (GitHub Actions): fetch whatever is due, then exit. Capped by CRON_MAX_MINUTES. */
 import { pool, initSchema, setMeta } from "../src/lib/db";
-import { pump, syncCompanies } from "../src/scraper/ingest";
+import { maintenance, pump, syncCompanies } from "../src/scraper/ingest";
 import { runNotifications } from "../src/scraper/notify";
 import { closeBrowser } from "../src/scraper/browser";
 
@@ -9,6 +9,7 @@ const timer = setTimeout(() => { console.log("time budget reached, finishing in-
 await initSchema();
 await syncCompanies();
 await pump(stop, true);
+await maintenance().catch((e) => console.error("maintenance:", (e as Error).message)); // close expired, purge old
 await runNotifications().catch((e) => console.error("notifications:", (e as Error).message));
 clearTimeout(timer);
 await setMeta("last_cron_run", new Date().toISOString());

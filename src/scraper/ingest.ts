@@ -108,6 +108,7 @@ async function ingestCompany(c: CompanyRow) {
       if (!j.title) { await client.query(`UPDATE jobs SET last_seen=now(), status='open' WHERE id=$1`, [id]); continue; }
       let deadline = j.deadline ?? null, origin: string | null = deadline ? "api" : null;
       if (!deadline) { deadline = extractDeadline(j.description); if (deadline) origin = "description"; }
+      if (deadline && +new Date(deadline) < Date.now()) { await client.query(`UPDATE jobs SET status='closed' WHERE id=$1 AND status<>'closed'`, [id]); continue; } // deadline already passed: never store/show it
       const skills = extractSkills(`${j.title}\n${j.description ?? ""}`);
       const dk = dedupeKey(c.key, j.title, j.location);
       const dup = byUrl.get(normUrl(j.url)) ?? byKey.get(dk);
@@ -193,6 +194,7 @@ async function ingestAggregator(c: CompanyRow, jobs: RawJob[], started: Date) {
       const id = `${c.ats}:${safeId(j.externalId)}`;
       let deadline: Date | null = null, origin: string | null = null;
       deadline = extractDeadline(j.description); if (deadline) origin = "description";
+      if (deadline && +new Date(deadline) < Date.now()) continue; // deadline already passed
       const sal = j.salary ?? extractSalary(j.description);
       const remote = !!j.remote || /remote/i.test(j.location ?? "");
       await client.query(
@@ -287,7 +289,7 @@ export async function maintenance() {
   const old = await pool.query(`UPDATE jobs SET status='closed' WHERE status='open' AND last_seen < now() - interval '7 days'`);
   // storage: closed jobs are kept 30 days, unless a user saved/applied to them
   const keep = (await pool.query(`SELECT DISTINCT job_id FROM user_jobs`)).rows.map((r) => r.job_id as string); // user database
-  const purged = await pool.query(`DELETE FROM jobs WHERE status='closed' AND last_seen < now() - interval '30 days' AND NOT (id = ANY($1::text[]))`, [keep]);
+  const purged = await pool.query(`DELETE FROM jobs WHERE status='closed' AND (last_seen < now() - interval '30 days' OR deadline < now() - interval '3 days') AND NOT (id = ANY($1::text[]))`, [keep]);
   if ((exp.rowCount ?? 0) + (old.rowCount ?? 0) + (purged.rowCount ?? 0)) log(`maintenance: closed ${exp.rowCount} expired, ${old.rowCount} stale; purged ${purged.rowCount} old closed`);
 }
 
