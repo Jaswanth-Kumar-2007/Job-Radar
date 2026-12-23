@@ -23,7 +23,7 @@ services:
     depends_on: { db: { condition: service_healthy } }
     environment:
       DATABASE_URL: postgres://jobradar:${POSTGRES_PASSWORD:-jobradar}@db:5432/jobradar
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-claude-haiku-5-5}
     ports: ["3000:3000"]
 

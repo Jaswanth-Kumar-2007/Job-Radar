@@ -1,16 +1,15 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { err, guarded, json, options } from "@/lib/api";
 import { pool } from "@/lib/db";
 export const dynamic = "force-dynamic";
 export const OPTIONS = options;
 
-const MODEL = process.env.AI_MODEL ?? "claude-haiku-5-5";
+const MODEL = process.env.AI_MODEL ?? "gemini-2.5-flash";
 const SYSTEM = "You are a concise career assistant inside a job board. Use ONLY the job posting provided; if something is not stated, say so. Never invent salary, deadlines or requirements. Use short bullet points.";
 
-/** POST {jobId, task: "summary" | "fit" | "ask" | "cover", resume?, question?}. Requires ANTHROPIC_API_KEY. */
+/** POST {jobId, task: "summary" | "fit" | "ask" | "cover", resume?, question?}. Requires GEMINI_API_KEY (Google AI Studio, free tier). */
 export async function POST(req: Request) {
   return guarded(req, async () => {
-    if (!process.env.ANTHROPIC_API_KEY) return err(503, "ai_not_configured", "AI features are off: set ANTHROPIC_API_KEY on the server.");
+    if (!process.env.GEMINI_API_KEY) return err(503, "ai_not_configured", "AI features are off: set GEMINI_API_KEY on the server.");
     const body = await req.json().catch(() => null) as { jobId?: string; task?: string; resume?: string; question?: string } | null;
     if (!body?.jobId || !["summary", "fit", "ask", "cover"].includes(body.task ?? "")) return err(400, "bad_request", "Provide jobId and task (summary|fit|ask|cover).");
     const { rows } = await pool.query(`SELECT title, company, location, description, ai_summary FROM jobs WHERE id=$1`, [body.jobId]);
@@ -26,9 +25,20 @@ export async function POST(req: Request) {
       ask: `Answer my question using only the posting. Question: ${(body.question ?? "").slice(0, 500)}\n\n${posting}`,
     };
     try {
-      const client = new Anthropic({ timeout: 45_000, maxRetries: 2 });
-      const r = await client.messages.create({ model: MODEL, max_tokens: 900, system: SYSTEM, messages: [{ role: "user", content: prompts[body.task!] }] });
-      const text = r.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join("\n").trim();
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM }] },
+          contents: [{ role: "user", parts: [{ text: prompts[body.task!] }] }],
+          generationConfig: { maxOutputTokens: 900, temperature: 0.3 },
+        }),
+        signal: AbortSignal.timeout(45_000),
+      });
+      if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+      const r = await res.json() as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+      const text = (r.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("\n").trim();
+      if (!text) throw new Error("empty Gemini response");
       if (body.task === "summary" && text) await pool.query(`UPDATE jobs SET ai_summary=$2 WHERE id=$1`, [body.jobId, text]).catch(() => {});
       return json({ data: { text, cached: false } }, 200, { "Cache-Control": "no-store" });
     } catch (e) {

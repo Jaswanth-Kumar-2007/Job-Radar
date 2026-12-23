@@ -11,7 +11,7 @@ npm run worker                   # background scraper: hourly refresh, 5-min ret
 npm run dev                      # website + API on http://localhost:3000
 ```
 `npm run ingest` does one full pass and exits. `npm run try -- google` debugs a single company.
-Optional AI: set `ANTHROPIC_API_KEY` in `.env`.
+Optional AI: set `GEMINI_API_KEY` in `.env`.
 
 ## How it stays reliable
 | Situation | Behaviour |
@@ -29,7 +29,7 @@ Every HTTP request goes through a per-host gate: minimum gap between requests (e
 
 ## Features
 Filters (multi-select, combinable): company, category, domain (AI/ML, hardware, quant, data, DevOps, security), location/region (India vs international), work style, job type, level, skills, disclosed salary, posted/closing date, source. Discovery tabs: new on Radar, posted 24h/7d, recently updated, internships, closing soon. Both the posting date and the date Job Radar discovered a job are tracked. Company watchlist with in-app notifications, deadline reminders (7/3/1 days, only for real deadlines), rule-based recommendations with a relevance score and reasons, salary insights (`/insights`, disclosed salaries only), dashboard.
-Skills extraction (~230 skills) and experience level (internship / entry / mid / senior / lead) on every job, filterable in UI and API; structured job descriptions; company logos (favicon of the company's own domain) and descriptions (curated → Wikipedia → company homepage → generated from postings); RSS for any search; saved/applied jobs in the browser; AI summary / resume fit / cover letter / Q&A (needs `ANTHROPIC_API_KEY`).
+Skills extraction (~230 skills) and experience level (internship / entry / mid / senior / lead) on every job, filterable in UI and API; structured job descriptions; company logos (favicon of the company's own domain) and descriptions (curated → Wikipedia → company homepage → generated from postings); RSS for any search; saved/applied jobs in the browser; AI summary / resume fit / cover letter / Q&A (needs `GEMINI_API_KEY`).
 
 ## Sources
 **Company career pages (preferred, official):** Greenhouse, Lever, Ashby, SmartRecruiters, Workable (connector ready, no tracked company confirmed on it yet), Workday (NVIDIA, Adobe, Intel, Micron, Broadcom, Applied Materials, Cadence, Motorola Solutions, Salesforce ...), Eightfold (Netflix), Amazon.jobs, Jane Street, generic JSON/RSS feeds, sitemap/JSON-LD scraping (`web`) and Playwright (`browser`: Google, Meta, Apple, Microsoft, Citadel, Two Sigma, D. E. Shaw ...).

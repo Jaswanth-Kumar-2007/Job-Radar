@@ -8,7 +8,7 @@ const rows: [string, string][] = [
   ["GET /api/v1/skills", "Most common skills in open jobs; use the names as the skill filter."],
   ["GET /api/v1/stats", "Totals: open jobs, companies, new in 24h, jobs with a closing date."],
   ["GET /api/v1/feed", "RSS 2.0 of newest jobs. Accepts the same filters, e.g. ?category=hft&remote=1."],
-  ["POST /api/v1/ai", "AI helper (needs ANTHROPIC_API_KEY on the server). Body: {jobId, task: summary|fit|ask|cover, resume?, question?}."],
+  ["POST /api/v1/ai", "AI helper (needs GEMINI_API_KEY on the server). Body: {jobId, task: summary|fit|ask|cover, resume?, question?}."],
   ["GET /api/v1/openapi", "OpenAPI 3 spec (import into Postman / generate clients)."],
   ["GET /api/health", "Health probe: 200 ok/degraded, 503 when the database is down."],
 ];

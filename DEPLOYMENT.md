@@ -54,7 +54,7 @@ If anything looks wrong, point `DATABASE_URL` back at the local database: nothin
 
 ### Web on Vercel
 1. Push the repo to GitHub, import it in Vercel (Framework: Next.js).
-2. Environment variables: `DATABASE_URL` (pooled string, port 6543 on Supabase), `DB_POOL_MAX=3`, `SITE_URL=https://<your-domain>`, optional `ANTHROPIC_API_KEY`.
+2. Environment variables: `DATABASE_URL` (pooled string, port 6543 on Supabase), `DB_POOL_MAX=3`, `SITE_URL=https://<your-domain>`, optional `GEMINI_API_KEY`.
 3. Deploy. Check `https://<domain>/api/health` and `/status`.
 
 ### Web with Docker (any host)

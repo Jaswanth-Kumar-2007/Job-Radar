@@ -1,0 +1,26 @@
+name: Fetch jobs
+on:
+  schedule: [{ cron: "7 * * * *" }]   # hourly
+  workflow_dispatch: {}                # manual "Run workflow" button
+concurrency: { group: ingest, cancel-in-progress: false }
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npx tsx scripts/cron-run.ts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          INGEST_CONCURRENCY: "8"
+          REFRESH_MINUTES: "60"
+          RETRY_MINUTES: "5"
+          CRON_MAX_MINUTES: "45"
+          MUSE_API_KEY: ${{ secrets.MUSE_API_KEY }}
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+          JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
