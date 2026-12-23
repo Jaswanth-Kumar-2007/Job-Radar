@@ -242,7 +242,9 @@ Production runs on Vercel (website), GitHub Actions (scraper), Supabase, Neon an
 
 | Workflow | Schedule | Purpose |
 |---|---|---|
-| `ingest.yml` | hourly, or the admin's "Fetch data now" | scrape sources, close and delete old jobs, create notifications |
+| `ingest.yml` | hourly, or the admin's "Fetch data now" | scrape sources, close and delete old jobs, create notifications; runs as 3 parallel jobs (below) |
+
+**Parallel scraping.** One run is split over three GitHub jobs, each on its own machine and IP address: **main** (every source except Workday, plus company sync, cleanup, notifications and the "last run" stamp), **workday-0** and **workday-1** (half of the Workday companies each). Workday limits requests per IP, so spreading them over two IPs and pacing them through one shared gate (`WORKDAY_GAP_MS`) cuts the HTTP 429 errors and finishes sooner. Jobs claim companies through database leases, so none is fetched twice. The work split is set with `ONLY_ATS`, `SKIP_ATS` and `SHARD` (for example `0/2`) in `scripts/cron-run.ts`'s environment; with none of them set, one process does everything, as before.
 | `sync-standby.yml` | daily | mirror recent jobs from Neon into TiDB |
 
 **Self-healing:** see [How updates are kept running](#how-updates-are-kept-running).

@@ -1,25 +1,45 @@
 name: Fetch jobs
-# Hourly scrape of the company career sites. Writes to the jobs database (JOBS_DATABASE_URL) and reads/writes accounts only
-# for notifications (DATABASE_URL). If you use one database for everything, leave JOBS_DATABASE_URL unset.
+# Hourly scrape of the company career sites, split over three parallel jobs. Each job runs on its own machine with its own IP address,
+# which spreads the load and keeps Workday (it limits per IP) from throttling everything:
+#   main      = every source except Workday, plus the company sync, cleanup, notifications and the "last run" stamp
+#   workday-0 = half of the Workday companies   (SHARD 0/2)
+#   workday-1 = the other half of them          (SHARD 1/2)
+# Work is claimed through database leases, so the jobs never fetch the same company twice.
+# Writes to the jobs database (JOBS_DATABASE_URL) and reads/writes accounts only for notifications (DATABASE_URL).
+# If you use one database for everything, leave JOBS_DATABASE_URL unset.
 on:
   schedule: [{ cron: "7 * * * *" }]   # hourly
   workflow_dispatch: {}                # manual "Run workflow" button
 concurrency: { group: ingest, cancel-in-progress: false }
 jobs:
   ingest:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 55
+    strategy:
+      fail-fast: false                 # one job failing must not stop the others
+      matrix:
+        include:
+          - { name: main,      role: main,   only: "",        skip: "workday", shard: "",    conc: "8" }
+          - { name: workday-0, role: worker, only: "workday", skip: "",        shard: "0/2", conc: "3" }
+          - { name: workday-1, role: worker, only: "workday", skip: "",        shard: "1/2", conc: "3" }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps chromium
+      - if: matrix.role == 'main'      # only the main job scrapes browser-rendered sites
+        run: npx playwright install --with-deps chromium
       - run: npx tsx scripts/cron-run.ts
         env:
+          JOB_ROLE: ${{ matrix.role }}
+          ONLY_ATS: ${{ matrix.only }}
+          SKIP_ATS: ${{ matrix.skip }}
+          SHARD: ${{ matrix.shard }}
+          RUN_MAINTENANCE: ${{ matrix.role == 'main' && '1' || '0' }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           JOBS_DATABASE_URL: ${{ secrets.JOBS_DATABASE_URL }}
-          INGEST_CONCURRENCY: "8"
+          INGEST_CONCURRENCY: ${{ matrix.conc }}
           DESC_MAX: "1200"
           JOB_MAX_AGE_DAYS: "30"
           REFRESH_MINUTES: "60"

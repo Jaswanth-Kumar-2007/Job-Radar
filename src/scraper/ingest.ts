@@ -267,11 +267,26 @@ class Semaphore {
 const sems = Object.fromEntries((Object.keys(CONCURRENCY) as Ats[]).map((a) => [a, new Semaphore(CONCURRENCY[a])])) as Record<Ats, Semaphore>;
 
 /** Atomically claim due companies (lease them) so several workers can run safely and a crashed worker's jobs come back. */
+/** Splits the work between parallel scraper jobs (each GitHub job has its own IP address, which matters for rate limits).
+ *  ONLY_ATS="workday", SKIP_ATS="workday,browser", SHARD="0/2" (half of the companies by a stable hash of their key). All optional. */
+export function scope(): { sql: string; args: unknown[] } {
+  const list = (v?: string) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  const only = list(process.env.ONLY_ATS), skip = list(process.env.SKIP_ATS), args: unknown[] = [];
+  let sql = "";
+  const next = () => args.length + 3; // $1 = limit, $2 = lease minutes
+  if (only.length) { sql += ` AND ats = ANY($${next()}::text[])`; args.push(only); }
+  if (skip.length) { sql += ` AND NOT (ats = ANY($${next()}::text[]))`; args.push(skip); }
+  const m = /^(\d+)\/(\d+)$/.exec(process.env.SHARD ?? "");
+  if (m && Number(m[2]) > 1) { sql += ` AND abs(hashtext(key)) % $${next()}::int = $${next() + 1}::int`; args.push(Number(m[2]), Number(m[1])); }
+  return { sql, args };
+}
+
 async function claimDue(limit: number): Promise<CompanyRow[]> {
+  const sc = scope();
   const r = await withRetry(() => pool.query(
     `UPDATE companies SET next_attempt = now() + ($2 || ' minutes')::interval
-     WHERE key IN (SELECT key FROM companies WHERE enabled AND next_attempt <= now() ORDER BY next_attempt LIMIT $1 FOR UPDATE SKIP LOCKED)
-     RETURNING key,name,slug,ats,categories,config,job_count,consecutive_failures`, [limit, String(LEASE_MIN)]));
+     WHERE key IN (SELECT key FROM companies WHERE enabled AND next_attempt <= now()${sc.sql} ORDER BY next_attempt LIMIT $1 FOR UPDATE SKIP LOCKED)
+     RETURNING key,name,slug,ats,categories,config,job_count,consecutive_failures`, [limit, String(LEASE_MIN), ...sc.args]));
   return r.rows;
 }
 
@@ -316,7 +331,7 @@ export async function pump(stop: { stopped: boolean }, exitWhenIdle = false) {
   while (!stop.stopped) {
     try {
       await setMeta("worker_heartbeat", new Date().toISOString());
-      if (Date.now() - lastMaint > 5 * 60_000) { await maintenance(); lastMaint = Date.now(); }
+      if (process.env.RUN_MAINTENANCE !== "0" && Date.now() - lastMaint > 5 * 60_000) { await maintenance(); lastMaint = Date.now(); }
       let claimed = 0;
       const room = MAX_INFLIGHT - inflight.size;
       if (room > 0) {
