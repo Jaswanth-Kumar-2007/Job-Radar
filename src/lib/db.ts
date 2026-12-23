@@ -52,7 +52,7 @@ function makeFailover(url: string, fallbackUrls: string, state: FoState): Pool {
  */
 const REF = (names: string) => new RegExp(`\\b(?:from|join|into|update|table)\\s+(?:only\\s+)?(?:public\\.)?(?:${names})\\b`, "i"); // table references only (user_prefs has a column called "companies")
 const USER_T = REF("users|sessions|user_jobs|user_prefs|user_follows|notifications");
-const JOB_T = REF("companies|jobs|job_sources|meta|live_events");
+const JOB_T = REF("companies|jobs|job_sources|job_expiry|meta|live_events");
 const split = !!process.env.JOBS_DATABASE_URL;
 const stUsers: FoState = { downUntil: 0, using: "primary", lastError: "" };
 const stJobs: FoState = split ? { downUntil: 0, using: "primary", lastError: "" } : stUsers;
@@ -185,6 +185,9 @@ CREATE TABLE IF NOT EXISTS job_sources (
   PRIMARY KEY (job_id, source, url)
 );
 
+-- ids of jobs removed by the maximum-age rule: remembered so a job that is still listed is not re-added as "new"
+CREATE TABLE IF NOT EXISTS job_expiry (id TEXT PRIMARY KEY, company_key TEXT NOT NULL, removed_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS job_expiry_company ON job_expiry (company_key);
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
 `;
 /** Optional: trigram search index. Skipped silently on databases without pg_trgm (e.g. TiDB). */

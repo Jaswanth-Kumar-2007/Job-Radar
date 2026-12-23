@@ -1,53 +1,203 @@
 # Job Radar
 
-Live jobs aggregated automatically from company career sites (MAANG, HFT/quant firms, thousands of others), with real closing dates, company profiles, an open API and AI tools.
+**Every job. One radar.** Job Radar watches the career pages of about 2,000 companies (big tech, HFT and quant firms, hardware, Indian IT, startups) and refreshes them automatically every hour. It shows real closing deadlines and salaries only when the employer published them, links duplicates across sources, and exposes everything through an open API.
+
+![Landing page](docs/screenshots/01-landing.png)
+
+## Contents
+[Screenshots](#screenshots) · [Features](#features) · [Architecture](#architecture) · [Database layout and failover](#database-layout-and-failover) · [Job lifecycle and cleanup](#job-lifecycle-and-cleanup) · [Admin panel](#admin-panel) · [Run locally](#run-locally) · [Deploy](#deploy) · [Configuration](#configuration) · [Sources](#sources) · [API](#api-open-cors--no-key) · [Reliability](#how-it-stays-reliable)
+
+## Screenshots
+| | |
+|---|---|
+| ![Dashboard](docs/screenshots/04-dashboard.png) **Dashboard**: recommendations, fresh jobs, closing soon | ![Jobs](docs/screenshots/05-jobs.png) **Jobs**: multi-select filters and discovery tabs |
+| ![Job detail](docs/screenshots/06-job-detail.png) **Job detail**: structured description, skills, sources, apply link | ![Watchlist](docs/screenshots/07-watchlist.png) **Watchlist**: follow companies, get notified |
+| ![Salaries](docs/screenshots/08-salaries.png) **Salary insights**: only salaries stated in postings | ![Companies](docs/screenshots/09-companies.png) **Companies**: profiles with open roles |
+| ![Login](docs/screenshots/03-login.png) **Log in / sign up**: one layout for both | ![Features](docs/screenshots/02-features.png) **Landing features**: interactive selector |
+
+![Admin panel](docs/screenshots/10-admin.png)
+*Admin panel: scraper health, "Fetch data now", and the data-retention rules with a removal forecast.*
+
+![Loading animation](docs/screenshots/11-loading.png)
+*While data loads, a runner sprints to a company building.*
+
+## Features
+- **Fresh, official data:** career-page APIs (Greenhouse, Lever, Ashby, SmartRecruiters, Workday, Eightfold, Amazon, ...), headless-browser scraping for sites with no API (Google, Meta, Apple, Microsoft, NVIDIA, ...), plus aggregator APIs. Refreshed hourly; failures retry after 5 minutes.
+- **Filters** (multi-select, combinable): company, category, domain (AI/ML, hardware, quant, data, DevOps, security), region (India or international), work style, job type, level, skills, disclosed salary, posted or closing date, source.
+- **Discovery tabs:** new on Radar, posted 24h / 7d, recently updated, internships, closing soon. Both the posting date and the date Job Radar discovered a job are tracked. The default feed rotates between companies so one big batch cannot fill the page.
+- **Real deadlines and salaries only:** shown when the source publishes them. Nothing is estimated.
+- **Duplicate detection:** the same opening on several sources becomes one job with extra sources linked.
+- **Accounts:** saved and applied jobs, preferences, company watchlist, in-app notifications, deadline reminders (7, 3 and 1 day before a real deadline).
+- **Recommendations** with a relevance score and the reasons for it, and **salary insights** by company, role and city.
+- **Skills and level** extracted for every job (about 230 skills; internship, entry, mid, senior, lead).
+- **Open API**, RSS for any search, and optional **AI** summary, resume fit, cover letter and Q&A (Google Gemini).
+- **Admin panel:** scraper health, one-click "Fetch data now", retention rules and forecast.
+- **Fast and resilient:** Redis cache, Frankfurt-region hosting, automatic database failover, a loading animation instead of spinners.
+
+## Architecture
+```mermaid
+flowchart LR
+  subgraph Sources["Company career sites and aggregators"]
+    ATS["Greenhouse / Lever / Ashby / Workday ..."]
+    BR["Browser-scraped sites<br/>(Google, Meta, NVIDIA ...)"]
+    AGG["Aggregator APIs<br/>(Remotive, Arbeitnow ...)"]
+  end
+
+  GH["GitHub Actions<br/>hourly scraper"]
+  ATS --> GH
+  BR --> GH
+  AGG --> GH
+
+  subgraph Data["Databases"]
+    JOBS[("Jobs database<br/>Neon, Frankfurt")]
+    USERS[("Accounts database<br/>Supabase, Frankfurt")]
+    JSB[("Jobs standby<br/>TiDB")]
+    USB[("Accounts standby<br/>Supabase, Ireland")]
+  end
+
+  GH -->|"jobs, companies"| JOBS
+  GH -->|"notifications"| USERS
+  JOBS -.->|"daily mirror"| JSB
+
+  REDIS[("Redis cache<br/>Upstash, Frankfurt")]
+  WEB["Next.js app on Vercel<br/>region fra1"]
+  JOBS --> WEB
+  USERS --> WEB
+  WEB <--> REDIS
+  JSB -.->|"only if jobs DB is down"| WEB
+  USB -.->|"only if accounts DB is down"| WEB
+
+  USER(("Visitor")) --> WEB
+  ADMIN(("Admin")) -->|"Fetch data now"| WEB
+  WEB -->|"workflow dispatch"| GH
+```
+
+## Database layout and failover
+| Data | Database | Why |
+|---|---|---|
+| Accounts, sessions, saved jobs, follows, preferences, notifications | **Supabase** (`DATABASE_URL`) | small, needs fast logins |
+| Jobs, companies, job sources, scraper state | **Neon, Frankfurt** (`JOBS_DATABASE_URL`) | real Postgres, same region as the site |
+| Jobs standby | **TiDB Cloud, Postgres mode** (`JOBS_FALLBACK_URLS`) | large free storage, read only |
+| Accounts standby | second **Supabase** project (`DATABASE_FALLBACK_URLS`) | keeps pages answering |
+
+Leave `JOBS_DATABASE_URL` empty and everything runs in the single `DATABASE_URL` database, which is how local development works. Queries are routed by table name; the few queries that mixed user and job tables were rewritten as two steps.
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant W as Web app
+  participant R as Redis
+  participant P as Primary database
+  participant S as Standby database
+  B->>W: open /jobs
+  W->>R: cached answer?
+  alt cache hit
+    R-->>W: jobs
+  else cache miss
+    W->>P: query
+    alt primary reachable
+      P-->>W: rows
+      W->>R: store (also kept 24 h as outage fallback)
+    else connection fails
+      Note over W: mark primary down for 30 s
+      W->>S: same read-only query
+      S-->>W: rows (slightly older data)
+    end
+  end
+  W-->>B: page
+  Note over W,P: Writes never go to a standby. During an outage saving shows a clear read-only message.
+```
+
+`/api/health` reports which database is answering (`dbMode`). The primary is retried every 30 seconds.
+
+## Job lifecycle and cleanup
+The database cleans itself so it stays small. All rules live in [`src/lib/retention.ts`](src/lib/retention.ts) and run at the end of every scraper run.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Open: discovered by a scrape
+  Open --> Closed: deadline passed
+  Open --> Closed: employer removed it, or not seen for 7 days
+  Closed --> Deleted: 3 days after the deadline
+  Closed --> Deleted: 30 days after last seen
+  Open --> Deleted: 30 days after first discovered (max age)
+  Deleted --> [*]
+  Open --> Open: saved or applied jobs are never deleted
+```
+
+| Rule | What happens |
+|---|---|
+| **Deadline passed** | Hidden immediately, deleted 3 days later. Jobs with an already-passed deadline are never stored again. |
+| **Employer removed the job** | Closed when it disappears from a complete scrape or is unseen for 7 days; deleted 30 days after it was last seen. |
+| **Maximum age** (`JOB_MAX_AGE_DAYS`, default 30, `0` turns it off) | A job is removed 30 days after we first discovered it, even if still listed. Its id is remembered for `JOB_TOMBSTONE_DAYS` (180) so it does not come back as a "new" job. |
+| **Saved or applied jobs** | Never deleted by any rule. |
+
+Because the very first scrape finds every job at once, all of those jobs reach the age limit on the same day, so expect a large drop then. The admin panel shows this forecast ahead of time.
+
+## Admin panel
+`/admin` is visible to users listed in `ADMIN_EMAILS` or promoted with `npm run make-admin -- you@example.com`.
+- **Fetch data now:** marks every source as due and starts the scraper workflow on GitHub immediately (needs `GITHUB_REPO` and `GITHUB_DISPATCH_TOKEN`; otherwise the hourly run picks it up). Also "retry failing only" and a per-source or per-company fetch.
+- **Data retention:** the rules above, counts of open and closed jobs, jobs with real deadlines, jobs closing this week, database size, a 30-day removal forecast, the result of the last cleanup, and a **Run cleanup now** button.
+- **Health:** worker status, healthy and failing sources, which database is serving, and a list of problems with the last error for each.
 
 ## Run locally
 ```bash
 docker compose up -d db          # Postgres
 npm install && npx playwright install chromium
-npm run db:init                  # schema + company sync
-npm run worker                   # background scraper: hourly refresh, 5-min retry on failure
-npm run dev                      # website + API on http://localhost:3000
+npm run db:init                  # create tables
+npm run worker                   # background scraper: hourly refresh, 5-minute retry
+npm run dev                      # website and API on http://localhost:3000
 ```
-`npm run ingest` does one full pass and exits. `npm run try -- google` debugs a single company.
-Optional AI: set `GEMINI_API_KEY` in `.env`.
+`npm run ingest` does one full pass and exits. `npm run try -- google` debugs one company. `npm run make-admin -- you@example.com password` creates an admin. Optional AI: set `GEMINI_API_KEY` in `.env`.
+
+## Deploy
+Production runs on Vercel (website), GitHub Actions (scraper), Supabase, Neon and TiDB (databases) and Upstash (cache). The full guide, including secrets and first-time setup, is in **[DEPLOYMENT.md](DEPLOYMENT.md)**.
+
+| Workflow | Schedule | Purpose |
+|---|---|---|
+| `ingest.yml` | hourly, or the admin's "Fetch data now" | scrape sources, close and delete old jobs, create notifications |
+| `sync-standby.yml` | daily | mirror recent jobs from Neon into TiDB |
+
+Docker alternative: `docker compose --profile full up -d --build` runs the database, web app and an always-on worker. `Dockerfile.web` and `Dockerfile.worker` work on any host with Postgres.
+
+## Configuration
+Copy `.env.example`. The important settings:
+
+| Variable | Meaning |
+|---|---|
+| `DATABASE_URL` | accounts database (or everything, if `JOBS_DATABASE_URL` is empty) |
+| `JOBS_DATABASE_URL` | jobs database |
+| `JOBS_FALLBACK_URLS`, `DATABASE_FALLBACK_URLS` | read-only standbys, comma separated, tried in order |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | optional shared cache |
+| `JOB_MAX_AGE_DAYS`, `JOB_TOMBSTONE_DAYS`, `DESC_MAX` | retention and stored description length |
+| `ADMIN_EMAILS`, `GITHUB_REPO`, `GITHUB_DISPATCH_TOKEN` | admin access and instant scraper start |
+| `GEMINI_API_KEY`, `AI_MODEL` | optional AI features |
+| `SITE_URL` | public URL |
 
 ## How it stays reliable
 | Situation | Behaviour |
 |---|---|
-| Healthy company | refreshed every 60 min (`REFRESH_MINUTES`) |
-| Fetch fails | retried after 5 min (3×), then exponential backoff up to 24 h |
-| 10 failures in a row, or 404 | **quarantined** (set aside, re-checked later/weekly); listed on `/status` with the error |
-| Board suddenly returns 0 jobs | treated as a failure — existing jobs are *not* wiped |
-| Your internet is down | detected; companies are not penalised, retry in 2 min |
-| Database down | worker backs off and keeps running; API serves last cached answer (`meta.stale`), UI shows saved results from the browser |
-| Worker crash | work is leased in the DB (15 min) and picked up again; several workers can run safely |
+| Healthy company | refreshed every 60 minutes (`REFRESH_MINUTES`) |
+| Fetch fails | retried after 5 minutes (3 times), then exponential backoff up to 24 hours |
+| 10 failures in a row, or 404 | **quarantined** (set aside, re-checked later); listed on `/status` and in the admin panel with the error |
+| Board suddenly returns 0 jobs | treated as a failure; existing jobs are not wiped |
+| Your internet is down | detected; companies are not penalised, retry in 2 minutes |
+| Database down | read-only standby takes over; the API serves the last cached answer (`meta.stale`) |
+| Scraper crash | work is leased in the database (15 minutes) and picked up again; several workers can run safely |
 
-## Rate limits & politeness
-Every HTTP request goes through a per-host gate: minimum gap between requests (e.g. Greenhouse 60 ms, Amazon 400 ms), a shared cooldown when a host answers 429/503 (honours `Retry-After`, 15 s → 10 min exponential), per-source concurrency caps, and detail pages are fetched incrementally (only new jobs, capped per run). A rate-limited company is rescheduled and **not** counted as a failure. Career-page scrapers sleep between pages.
-
-## Features
-Filters (multi-select, combinable): company, category, domain (AI/ML, hardware, quant, data, DevOps, security), location/region (India vs international), work style, job type, level, skills, disclosed salary, posted/closing date, source. Discovery tabs: new on Radar, posted 24h/7d, recently updated, internships, closing soon. Both the posting date and the date Job Radar discovered a job are tracked. Company watchlist with in-app notifications, deadline reminders (7/3/1 days, only for real deadlines), rule-based recommendations with a relevance score and reasons, salary insights (`/insights`, disclosed salaries only), dashboard.
-Skills extraction (~230 skills) and experience level (internship / entry / mid / senior / lead) on every job, filterable in UI and API; structured job descriptions; company logos (favicon of the company's own domain) and descriptions (curated → Wikipedia → company homepage → generated from postings); RSS for any search; saved/applied jobs in the browser; AI summary / resume fit / cover letter / Q&A (needs `GEMINI_API_KEY`).
+**Rate limits and politeness.** Every HTTP request goes through a per-host gate: a minimum gap between requests (for example Greenhouse 60 ms, Amazon 400 ms), a shared cooldown when a host answers 429 or 503 (honours `Retry-After`, 15 s up to 10 min), per-source concurrency caps, and incremental detail-page fetching. A rate-limited company is rescheduled and not counted as a failure.
 
 ## Sources
-**Company career pages (preferred, official):** Greenhouse, Lever, Ashby, SmartRecruiters, Workable (connector ready, no tracked company confirmed on it yet), Workday (NVIDIA, Adobe, Intel, Micron, Broadcom, Applied Materials, Cadence, Motorola Solutions, Salesforce ...), Eightfold (Netflix), Amazon.jobs, Jane Street, generic JSON/RSS feeds, sitemap/JSON-LD scraping (`web`) and Playwright (`browser`: Google, Meta, Apple, Microsoft, Citadel, Two Sigma, D. E. Shaw ...).
-**Aggregator APIs:** Remotive and Arbeitnow (no key), Adzuna, Jooble and The Muse (free keys, see `.env.example`; disabled until the key is set). Careerjet was investigated and **not** integrated: it requires an approved affiliate account and the end user's IP/user-agent on every request, which does not fit background crawling.
-Aggregator jobs are matched to the employer; if the company's own career site already lists the opening it is **linked as an extra source** (`job_sources`) instead of duplicated, and the company's own posting stays canonical.
+**Company career pages (preferred, official):** Greenhouse, Lever, Ashby, SmartRecruiters, Workable (connector ready), Workday (Adobe, Intel, Micron, Broadcom, Applied Materials, Cadence, Motorola Solutions, Salesforce and more), Eightfold (Netflix, NVIDIA), Amazon.jobs, Jane Street, generic JSON/RSS feeds, sitemap/JSON-LD scraping (`web`) and Playwright (`browser`: Google, Meta, Apple, Microsoft, Citadel, Two Sigma, D. E. Shaw, ...).
 
-Add a company in `data/curated.json`; categories in `data/categories.json`; descriptions in `data/descriptions.json` (others come from Wikipedia automatically). Per-source interval: `"refreshMinutes"`; key-gated source: `"requiresEnv"`.
-`npm run discover` probes the public slug lists in `data/lists/` and writes live boards to `data/discovered.json`. `node scripts/probe-sources.mjs` checks which public ATS serves a company.
+**Aggregator APIs:** Remotive and Arbeitnow (no key), Adzuna, Jooble and The Muse (free keys, disabled until set). Careerjet was investigated and not integrated: it needs an approved affiliate account and the end user's IP on every request, which does not fit background crawling. Aggregator jobs are matched to their employer, and if the company's own site already lists the opening it is linked as an extra source instead of duplicated.
 
-Closing dates and salaries are shown only when the source publishes them (API field, `validThrough`, or an explicit range in the description). Nothing is estimated.
+Add a company in `data/curated.json`; categories in `data/categories.json`; descriptions in `data/descriptions.json` (others come from Wikipedia). Per-source interval: `"refreshMinutes"`; key-gated source: `"requiresEnv"`. `npm run discover` probes public slug lists in `data/lists/` and writes live boards to `data/discovered.json`.
 
-### Companies that could not be integrated (no public API; their sites are bot-protected or client-rendered)
-Oracle, Uber, Atlassian (endpoint returns an empty list), Qualcomm, AMD, Arm, Texas Instruments, MediaTek, Synopsys, ASML, Flipkart, PhonePe, Zepto, Zerodha, Postman, BrowserStack, Juspay, Dream11, Quadeye, NK Securities, Audi, OnePlus, Nothing, OPPO, Vivo, Realme, Tesla, TCS, HCLTech, Tech Mahindra, Capgemini, Cognizant. Each is verified against known Greenhouse/Lever/Ashby/SmartRecruiters/Workable/Workday endpoints; if one of them publishes a feed later, add one line to `data/curated.json`.
+**Not integrated** (no public API; bot-protected or client-rendered): Oracle, Uber, Atlassian, Qualcomm, AMD, Arm, Texas Instruments, MediaTek, Synopsys, ASML, Flipkart, PhonePe, Zepto, Zerodha, Postman, BrowserStack, Juspay, Dream11, Quadeye, NK Securities, Audi, OnePlus, Nothing, OPPO, Vivo, Realme, Tesla, TCS, HCLTech, Tech Mahindra, Capgemini, Cognizant. If one of them publishes a feed later, add one line to `data/curated.json`.
 
-## API (open, CORS *, no key)
-`/api/v1/jobs` (comma-separated multi-values: `category`, `level`, `employment`, `workMode`, `skill`, `source`, `domain`, `company`; plus `region`, `salaryMin`, `salaryCurrency`, `view`=new|posted24|posted7|updated|internships|closing, `sort`=newest|discovered|updated|closing|salary), `/api/v1/insights`, `/api/v1/dashboard`, `/api/v1/jobs/{id}`, `/api/v1/companies`, `/api/v1/companies/{key}`, `/api/v1/stats`, `/api/v1/feed` (RSS), `/api/v1/openapi`, `/api/health`. See `/docs`.
+**Known limitation:** some Workday tenants answer HTTP 429 to automated requests from certain networks. They retry automatically and are listed in the admin panel.
 
-## Hosting
-See **DEPLOYMENT.md** for the storage analysis, migration and hosting steps.
-`docker compose --profile full up -d --build` runs db + web + worker. Any host with Postgres works: run `Dockerfile.web` as the web service and `Dockerfile.worker` as a always-on worker, sharing `DATABASE_URL`. Health check: `/api/health`.
-The rate limiter is per-instance memory; add CDN/proxy limits when running several web instances.
+## API (open, CORS `*`, no key)
+`/api/v1/jobs` accepts comma-separated multi-values for `category`, `level`, `employment`, `workMode`, `skill`, `source`, `domain` and `company`, plus `region`, `salaryMin`, `salaryCurrency`, `view` (`new`, `posted24`, `posted7`, `updated`, `internships`, `closing`) and `sort` (`newest`, `discovered`, `updated`, `closing`, `salary`).
+Other endpoints: `/api/v1/jobs/{id}`, `/api/v1/companies`, `/api/v1/companies/{key}`, `/api/v1/insights`, `/api/v1/dashboard`, `/api/v1/stats`, `/api/v1/feed` (RSS), `/api/v1/openapi`, `/api/health`. Interactive docs at `/docs`.

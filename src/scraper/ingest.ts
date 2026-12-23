@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { pool, setMeta, withRetry } from "../lib/db";
+import { runRetention } from "../lib/retention";
 import { adapters, CONCURRENCY } from "./adapters";
 import { extractDeadline } from "./deadline";
 import { detectLevel, extractSkills } from "../lib/skills";
@@ -103,8 +104,10 @@ async function ingestCompany(c: CompanyRow) {
     const other = (await client.query(`SELECT id, source, dedupe_key, url FROM jobs WHERE company_key=$1 AND status='open' AND source<>$2`, [c.key, c.ats])).rows as { id: string; source: string; dedupe_key: string | null; url: string }[];
     const isAgg = (src: string) => (AGGREGATORS as readonly string[]).includes(src);
     const byKey = new Map(other.filter((o) => o.dedupe_key).map((o) => [o.dedupe_key!, o])), byUrl = new Map(other.map((o) => [normUrl(o.url), o]));
+    const gone = new Set((await client.query(`SELECT id FROM job_expiry WHERE company_key=$1`, [c.key])).rows.map((r) => r.id as string)); // removed by the max-age rule: do not bring back
     for (const j of jobs) {
       const id = `${c.ats}:${c.slug}:${safeId(j.externalId)}`;
+      if (gone.has(id)) continue;
       if (!j.title) { await client.query(`UPDATE jobs SET last_seen=now(), status='open' WHERE id=$1`, [id]); continue; }
       let deadline = j.deadline ?? null, origin: string | null = deadline ? "api" : null;
       if (!deadline) { deadline = extractDeadline(j.description); if (deadline) origin = "description"; }
@@ -176,6 +179,10 @@ async function resolveCompany(name: string) {
 
 async function ingestAggregator(c: CompanyRow, jobs: RawJob[], started: Date) {
   let seen = 0;
+  const goneCache = new Map<string, Set<string>>();
+  const goneIds = async (client: { query: (q: string, a: unknown[]) => Promise<{ rows: { id: string }[] }> }, key: string) => {
+    let s = goneCache.get(key); if (!s) { s = new Set((await client.query(`SELECT id FROM job_expiry WHERE company_key=$1`, [key])).rows.map((r) => r.id)); goneCache.set(key, s); } return s;
+  };
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -192,6 +199,7 @@ async function ingestAggregator(c: CompanyRow, jobs: RawJob[], started: Date) {
         continue;
       }
       const id = `${c.ats}:${safeId(j.externalId)}`;
+      if ((await goneIds(client, co.key)).has(id)) continue;
       let deadline: Date | null = null, origin: string | null = null;
       deadline = extractDeadline(j.description); if (deadline) origin = "description";
       if (deadline && +new Date(deadline) < Date.now()) continue; // deadline already passed
@@ -284,13 +292,9 @@ export async function processCompany(c: CompanyRow) {
 }
 
 export async function maintenance() {
-  const exp = await pool.query(`UPDATE jobs SET status='closed' WHERE status='open' AND deadline < now()`);
-  // jobs from capped/incremental sources age out if not seen for a week
-  const old = await pool.query(`UPDATE jobs SET status='closed' WHERE status='open' AND last_seen < now() - interval '7 days'`);
-  // storage: closed jobs are kept 30 days, unless a user saved/applied to them
-  const keep = (await pool.query(`SELECT DISTINCT job_id FROM user_jobs`)).rows.map((r) => r.job_id as string); // user database
-  const purged = await pool.query(`DELETE FROM jobs WHERE status='closed' AND (last_seen < now() - interval '30 days' OR deadline < now() - interval '3 days') AND NOT (id = ANY($1::text[]))`, [keep]);
-  if ((exp.rowCount ?? 0) + (old.rowCount ?? 0) + (purged.rowCount ?? 0)) log(`maintenance: closed ${exp.rowCount} expired, ${old.rowCount} stale; purged ${purged.rowCount} old closed`);
+  const r = await runRetention(); // all lifecycle rules live in src/lib/retention.ts
+  if (r.closedByDeadline + r.closedStale + r.deletedClosed + r.deletedByAge + r.forgotten)
+    log(`maintenance: closed ${r.closedByDeadline} expired + ${r.closedStale} stale; deleted ${r.deletedClosed} closed + ${r.deletedByAge} past max age`);
 }
 
 const MAX_INFLIGHT = Number(process.env.INGEST_CONCURRENCY ?? 30);

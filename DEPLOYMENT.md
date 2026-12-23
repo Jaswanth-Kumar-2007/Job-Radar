@@ -18,6 +18,8 @@ Failover is automatic and per database: after a connection failure the site answ
 ### Secrets and variables
 - **Vercel** (import `.env.vercel`): `DATABASE_URL`, `DATABASE_FALLBACK_URLS`, `JOBS_DATABASE_URL`, `JOBS_FALLBACK_URLS`, `DB_POOL_MAX=3`, `SITE_URL`, `ADMIN_EMAILS`, `GEMINI_API_KEY`, `AI_MODEL`, `DESC_MAX=1200`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`.
 - **GitHub repository secrets**: `DATABASE_URL`, `JOBS_DATABASE_URL`, `TIDB_FALLBACK_URL` (optional: `MUSE_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `JOOBLE_API_KEY`).
+- **Admin "Fetch data now" starts the scraper instantly** when Vercel has `GITHUB_REPO` (`owner/name`) and `GITHUB_DISPATCH_TOKEN`. Create the token under GitHub > Settings > Developer settings > Fine-grained tokens: repository access = this repo only, permission **Actions: Read and write**. Without them the button still marks sources as due and the next hourly run fetches them.
+- **Retention:** `JOB_MAX_AGE_DAYS` (default 30; set it on Vercel and in `ingest.yml`; `0` disables the age cap) and `JOB_TOMBSTONE_DAYS` (default 180). See the "Job lifecycle" section of the README. The admin panel shows the rules, counts and a removal forecast.
 - Never commit `.env*` (all ignored except `.env.example`).
 
 ### First-time setup

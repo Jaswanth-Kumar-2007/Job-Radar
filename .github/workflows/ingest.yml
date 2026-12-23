@@ -21,6 +21,7 @@ jobs:
           JOBS_DATABASE_URL: ${{ secrets.JOBS_DATABASE_URL }}
           INGEST_CONCURRENCY: "8"
           DESC_MAX: "1200"
+          JOB_MAX_AGE_DAYS: "30"
           REFRESH_MINUTES: "60"
           RETRY_MINUTES: "5"
           CRON_MAX_MINUTES: "45"

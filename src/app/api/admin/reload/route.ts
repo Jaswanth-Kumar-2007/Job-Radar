@@ -19,6 +19,18 @@ export async function POST(req: Request) {
     else if (b.scope === "source" && b.source) r = await pool.query(`UPDATE companies SET ${reset} WHERE enabled AND ats = $1`, [b.source]);
     else if (b.scope === "company" && b.company) r = await pool.query(`UPDATE companies SET ${reset} WHERE key = $1`, [b.company]);
     else return Response.json({ error: "Unknown scope." }, { status: 400 });
-    return Response.json({ ok: true, queued: r.rowCount }, { headers: { "Cache-Control": "no-store" } });
+    // The scraper runs on GitHub Actions (hourly). Starting the workflow now makes "fetch now" immediate.
+    // Needs GITHUB_REPO ("owner/name") and GITHUB_DISPATCH_TOKEN (fine-grained token: Actions read+write on that repo).
+    let dispatched: boolean | null = null;
+    const repo = process.env.GITHUB_REPO, token = process.env.GITHUB_DISPATCH_TOKEN;
+    if (repo && token) {
+      const g = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/ingest.yml/dispatches`, {
+        method: "POST", signal: AbortSignal.timeout(8000),
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json", "User-Agent": "job-radar" },
+        body: JSON.stringify({ ref: process.env.GITHUB_REF_NAME ?? "main" }),
+      }).catch(() => null);
+      dispatched = !!g && g.status === 204;
+    }
+    return Response.json({ ok: true, queued: r.rowCount, dispatched }, { headers: { "Cache-Control": "no-store" } });
   } catch { return Response.json({ error: "Database unavailable." }, { status: 503 }); }
 }
