@@ -186,6 +186,6 @@ export const adapters: Record<Ats, Adapter> = { greenhouse, lever, ashby, smartr
 
 /** Max simultaneous fetches per adapter type (politeness + resource limits). */
 export const CONCURRENCY: Record<Ats, number> = {
-  greenhouse: 8, lever: 6, ashby: 6, smartrecruiters: 4, workday: 4, eightfold: 1, amazon: 1, janestreet: 1, feed: 2, web: 2, browser: 1, rss: 2, workable: 4, remotive: 1, arbeitnow: 1, themuse: 1, adzuna: 1, jooble: 1,
+  greenhouse: 8, lever: 6, ashby: 6, smartrecruiters: 4, workday: 3, eightfold: 1, amazon: 1, janestreet: 1, feed: 2, web: 2, browser: 1, rss: 2, workable: 4, remotive: 1, arbeitnow: 1, themuse: 1, adzuna: 1, jooble: 1,
 };
 export type { CompanyRow };

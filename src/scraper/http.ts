@@ -20,9 +20,16 @@ const DEFAULT_GAP = Number(process.env.HOST_GAP_MS ?? 150);
 const gates = new Map<string, { next: number; until: number; penalty: number }>();
 const gateFor = (host: string) => gates.get(host) ?? gates.set(host, { next: 0, until: 0, penalty: 0 }).get(host)!;
 
+// Every Workday company lives on its own host, but Workday limits by our (shared) IP address. One extra gate paces ALL Workday hosts together.
+const WORKDAY_GAP_MS = Number(process.env.WORKDAY_GAP_MS ?? 600);
 async function waitTurn(host: string) {
   const g = gateFor(host), now = Date.now();
-  const start = Math.max(now, g.next, g.until); // reserve our slot synchronously so concurrent callers queue up in order
+  let start = Math.max(now, g.next, g.until); // reserve our slot synchronously so concurrent callers queue up in order
+  if (host.endsWith(".myworkdayjobs.com")) {
+    const all = gateFor("*workday");
+    start = Math.max(start, all.next);
+    all.next = start + WORKDAY_GAP_MS + Math.random() * 200; // small jitter: no regular rhythm for the limiter to latch onto
+  }
   g.next = start + (GAP_MS[host] ?? (host.endsWith(".myworkdayjobs.com") ? 700 : DEFAULT_GAP));
   if (start > now) await sleep(start - now);
 }
