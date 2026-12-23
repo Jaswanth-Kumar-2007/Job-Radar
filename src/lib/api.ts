@@ -1,3 +1,4 @@
+import { rdel, rget, rset } from "./redis";
 // Shared helpers for the open public API: CORS, rate limiting, stale-cache fallback, uniform errors.
 export const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -26,12 +27,18 @@ export function rateLimit(req: Request, limit = 120, windowMs = 60_000): Respons
 
 // ---- stale-cache fallback: if the DB is down, serve the last good answer instead of failing ----
 const store = new Map<string, { at: number; v: unknown }>();
+/** Layers: in-memory (this instance) -> Redis (shared by all instances, if configured) -> database. A day-old copy is kept as the outage fallback. */
 export async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<{ value: T; stale: boolean }> {
-  const hit = store.get(key);
+  let hit = store.get(key);
+  if (hit && Date.now() - hit.at < ttlMs) return { value: hit.v as T, stale: false };
+  const shared = await rget<{ at: number; v: T }>(`c:${key}`);
+  if (shared && (!hit || shared.at > hit.at)) { hit = shared; store.set(key, shared); }
   if (hit && Date.now() - hit.at < ttlMs) return { value: hit.v as T, stale: false };
   try {
     const v = await fn();
-    store.set(key, { at: Date.now(), v });
+    const at = Date.now();
+    store.set(key, { at, v });
+    void rset(`c:${key}`, { at, v }, 86_400);
     if (store.size > 500) store.delete(store.keys().next().value!);
     return { value: v, stale: false };
   } catch (e) {

@@ -11,8 +11,12 @@ export async function recommend(userId: number, limit = 20) {
   const [pr, fol, hist] = await Promise.all([
     pool.query(`SELECT * FROM user_prefs WHERE user_id=$1`, [userId]),
     pool.query(`SELECT company_key FROM user_follows WHERE user_id=$1`, [userId]),
-    pool.query(`SELECT j.id, j.company_key, j.skills FROM user_jobs u JOIN jobs j ON j.id=u.job_id WHERE u.user_id=$1 ORDER BY u.created_at DESC LIMIT 50`, [userId]),
+    pool.query(`SELECT job_id FROM user_jobs WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50`, [userId]),
   ]);
+  // saved/applied jobs live in the user database, the jobs themselves in the jobs database: two steps
+  const ids = hist.rows.map((r) => r.job_id as string);
+  const jr = ids.length ? await pool.query(`SELECT id, company_key, skills FROM jobs WHERE id = ANY($1::text[])`, [ids]) : { rows: [] as { id: string; company_key: string; skills: string[] }[] };
+  hist.rows = jr.rows;
   const p = pr.rows[0] ?? { roles: [], skills: [], companies: [], categories: [], levels: [], remote_only: false, locations: [], employment: [] };
   const followed = new Set<string>(fol.rows.map((r) => r.company_key));
   const seenIds = new Set<string>(hist.rows.map((r) => r.id));

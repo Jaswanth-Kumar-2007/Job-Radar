@@ -1,8 +1,8 @@
 import { Pool } from "pg";
 
-const g = globalThis as unknown as { __pool?: Pool };
+const g = globalThis as unknown as { __pools?: { users: Pool; jobs: Pool; router: Pool } };
 function make(url: string, max = Number(process.env.DB_POOL_MAX ?? 10)) {
-  const hosted = process.env.DB_SSL === "1" || /sslmode=require|supabase\.(co|com)|neon\.tech|render\.com|railway\.app/.test(url);
+  const hosted = process.env.DB_SSL === "1" || /sslmode=require|supabase\.(co|com)|neon\.tech|render\.com|railway\.app|tidbcloud\.com/.test(url);
   const p = new Pool({
     connectionString: url.replace(/([?&])(sslmode|channel_binding|pgbouncer)=[^&]*&?/g, "$1").replace(/[?&]$/, ""),
     ssl: hosted ? { rejectUnauthorized: false } : undefined,
@@ -17,16 +17,16 @@ function make(url: string, max = Number(process.env.DB_POOL_MAX ?? 10)) {
 }
 
 /**
- * Failover: DATABASE_URL is the primary. DATABASE_FALLBACK_URLS (comma separated) are read-only standbys, e.g. a copy kept
- * with scripts/migrate.mjs. If the primary is unreachable, reads are answered from the first reachable standby for 30 s at a time,
- * then the primary is tried again. Writes never go to a standby (they fail with a clear error and the UI shows a retry message).
+ * Failover per database. <PRIMARY> is the main URL; <FALLBACKS> (comma separated) are read-only standbys.
+ * If the primary is unreachable, reads are answered from the first reachable standby for 30 s at a time, then the primary is retried.
+ * Writes never go to a standby (they fail with a clear error and the UI shows a retry message).
  */
-const state = { downUntil: 0, using: "primary" as "primary" | "fallback", lastError: "" };
+type FoState = { downUntil: number; using: "primary" | "fallback"; lastError: string };
 const isConnError = (e: unknown) => /^(ECONN|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|EPIPE|57P0|08|53300)/.test((e as { code?: string }).code ?? "") || /timeout|terminated|Connection|ENOTFOUND/i.test((e as Error).message ?? "");
 const isRead = (q: unknown) => /^\s*(with|select|show|explain)\b/i.test(typeof q === "string" ? q : (q as { text?: string })?.text ?? "");
-function makeFailover(): Pool {
-  const primary = make(process.env.DATABASE_URL ?? "");
-  const fallbacks = (process.env.DATABASE_FALLBACK_URLS ?? "").split(",").map((x) => x.trim()).filter(Boolean).map((u) => make(u, 3));
+function makeFailover(url: string, fallbackUrls: string, state: FoState): Pool {
+  const primary = make(url);
+  const fallbacks = fallbackUrls.split(",").map((x) => x.trim()).filter(Boolean).map((u) => make(u, 3));
   if (!fallbacks.length) return primary;
   const query = async (...args: unknown[]) => {
     const run = (p: Pool) => (p.query as (...a: unknown[]) => Promise<unknown>).apply(p, args);
@@ -41,9 +41,50 @@ function makeFailover(): Pool {
   };
   return new Proxy(primary, { get: (t, k) => (k === "query" ? query : (() => { const v = Reflect.get(t, k); return typeof v === "function" ? v.bind(t) : v; })()) });
 }
-export const pool = g.__pool ?? (g.__pool = makeFailover());
+
+/**
+ * Two logical databases:
+ *   users = accounts, sessions, saved jobs, follows, prefs, notifications   (DATABASE_URL, e.g. Supabase: small, needs fast logins)
+ *   jobs  = companies, jobs, job_sources, meta                              (JOBS_DATABASE_URL, e.g. TiDB: large, written by the scraper)
+ * If JOBS_DATABASE_URL is not set, both are the same database and nothing changes.
+ * `pool` routes each statement by the tables it names, so existing code keeps working; a statement that names tables from
+ * both sides cannot run in one database and throws, which is why those cases are split into two queries in code.
+ */
+const REF = (names: string) => new RegExp(`\\b(?:from|join|into|update|table)\\s+(?:only\\s+)?(?:public\\.)?(?:${names})\\b`, "i"); // table references only (user_prefs has a column called "companies")
+const USER_T = REF("users|sessions|user_jobs|user_prefs|user_follows|notifications");
+const JOB_T = REF("companies|jobs|job_sources|meta|live_events");
+const split = !!process.env.JOBS_DATABASE_URL;
+const stUsers: FoState = { downUntil: 0, using: "primary", lastError: "" };
+const stJobs: FoState = split ? { downUntil: 0, using: "primary", lastError: "" } : stUsers;
+if (!g.__pools) {
+  const users = makeFailover(process.env.DATABASE_URL ?? "", process.env.DATABASE_FALLBACK_URLS ?? "", stUsers);
+  const jobs = split ? makeFailover(process.env.JOBS_DATABASE_URL!, process.env.JOBS_FALLBACK_URLS ?? "", stJobs) : users;
+  const sqlOf = (q: unknown) => (typeof q === "string" ? q : (q as { text?: string })?.text ?? "");
+  const pick = (q: unknown): Pool => {
+    const t = sqlOf(q);
+    const u = USER_T.test(t), j = JOB_T.test(t);
+    if (split && u && j) throw new Error("Cross-database query (user tables + job tables); split it in code: " + t.replace(/\s+/g, " ").slice(0, 120));
+    return u ? users : jobs;
+  };
+  const router = split ? new Proxy(jobs, {
+    get: (t, k) => {
+      if (k === "query") return (...a: unknown[]) => (pick(a[0]).query as (...x: unknown[]) => unknown).apply(pick(a[0]), a);
+      if (k === "end") return () => Promise.all([users.end(), jobs.end()]).then(() => undefined);
+      const v = Reflect.get(t, k); return typeof v === "function" ? v.bind(t) : v; // connect() etc. = jobs (scraper transactions)
+    },
+  }) : users;
+  g.__pools = { users, jobs, router };
+}
+export const pool = g.__pools.router;
+export const usersPool = g.__pools.users;
+export const jobsPool = g.__pools.jobs;
 /** Which database is answering right now (shown on /status and /api/health). */
-export const dbMode = () => ({ using: state.using, primaryDownUntil: state.downUntil > Date.now() ? new Date(state.downUntil).toISOString() : null, lastError: state.lastError || null });
+export const dbMode = () => ({
+  using: stUsers.using === "primary" && stJobs.using === "primary" ? "primary" : "fallback",
+  users: stUsers.using, jobs: stJobs.using, split,
+  primaryDownUntil: [stUsers, stJobs].map((x) => x.downUntil).filter((d) => d > Date.now()).map((d) => new Date(d).toISOString())[0] ?? null,
+  lastError: stUsers.lastError || stJobs.lastError || null,
+});
 
 /** Retry a DB operation on transient connection failures. */
 export async function withRetry<T>(fn: () => Promise<T>, tries = 4): Promise<T> {
@@ -64,10 +105,7 @@ export async function dbOk(): Promise<boolean> {
   try { await pool.query("SELECT 1"); return true; } catch { return false; }
 }
 
-export const SCHEMA = `
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
-
-CREATE TABLE IF NOT EXISTS companies (
+export const JOBS_SCHEMA = `CREATE TABLE IF NOT EXISTS companies (
   key                  TEXT PRIMARY KEY,
   name                 TEXT NOT NULL,
   slug                 TEXT NOT NULL,
@@ -120,7 +158,6 @@ CREATE INDEX IF NOT EXISTS jobs_status_posted ON jobs (status, posted_at DESC NU
 CREATE INDEX IF NOT EXISTS jobs_first_seen ON jobs (first_seen DESC);
 CREATE INDEX IF NOT EXISTS jobs_company ON jobs (company_key);
 CREATE INDEX IF NOT EXISTS jobs_deadline ON jobs (deadline) WHERE deadline IS NOT NULL;
-CREATE INDEX IF NOT EXISTS jobs_search ON jobs USING gin ((title || ' ' || company || ' ' || coalesce(location,'')) gin_trgm_ops);
 -- v4: classification, salary (only when disclosed), change tracking, duplicate linking
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS employment_type TEXT;
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS work_mode TEXT;
@@ -148,7 +185,13 @@ CREATE TABLE IF NOT EXISTS job_sources (
   PRIMARY KEY (job_id, source, url)
 );
 
-CREATE TABLE IF NOT EXISTS users (
+CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+`;
+/** Optional: trigram search index. Skipped silently on databases without pg_trgm (e.g. TiDB). */
+export const TRGM_SCHEMA = `CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE INDEX IF NOT EXISTS jobs_search ON jobs USING gin ((title || ' ' || company || ' ' || coalesce(location,'')) gin_trgm_ops);
+`;
+export const USER_SCHEMA = `CREATE TABLE IF NOT EXISTS users (
   id            BIGSERIAL PRIMARY KEY,
   email         TEXT NOT NULL UNIQUE,            -- stored lowercase
   name          TEXT,
@@ -196,10 +239,11 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAU
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE;
 CREATE TABLE IF NOT EXISTS user_follows (
   user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  company_key TEXT NOT NULL REFERENCES companies(key) ON DELETE CASCADE,
+  company_key TEXT NOT NULL,  -- no FK: companies may live in another database
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, company_key)
 );
+ALTER TABLE user_follows DROP CONSTRAINT IF EXISTS user_follows_company_key_fkey;  -- companies may live in another database
 CREATE TABLE IF NOT EXISTS notifications (
   id         BIGSERIAL PRIMARY KEY,
   user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -216,8 +260,16 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 CREATE INDEX IF NOT EXISTS notifications_user ON notifications (user_id, created_at DESC);
 
-CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
 `;
+export const SCHEMA = JOBS_SCHEMA + USER_SCHEMA; // single-database layout
+
+/** Create/upgrade tables on whichever database(s) are configured. Idempotent. */
+export async function initSchema() {
+  await jobsPool.query(JOBS_SCHEMA);
+  await jobsPool.query(TRGM_SCHEMA).catch((e) => console.warn("[db] trigram search index skipped:", (e as Error).message));
+  await usersPool.query(USER_SCHEMA);
+}
+
 
 export async function setMeta(k: string, v: string) {
   await pool.query(`INSERT INTO meta (k,v) VALUES ($1,$2) ON CONFLICT (k) DO UPDATE SET v=$2, updated_at=now()`, [k, v]);

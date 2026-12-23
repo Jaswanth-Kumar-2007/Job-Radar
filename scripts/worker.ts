@@ -1,6 +1,6 @@
 // Long-running background worker: refreshes every company hourly, retries failures after 5 minutes (then backs off),
 // quarantines broken boards, enriches company descriptions. Safe to run as several replicas.
-import { pool, SCHEMA } from "../src/lib/db";
+import { pool, initSchema } from "../src/lib/db";
 import { pump, syncCompanies } from "../src/scraper/ingest";
 import { runNotifications } from "../src/scraper/notify";
 import { enrichBatch } from "../src/scraper/enrich";
@@ -16,7 +16,7 @@ process.on("uncaughtException", (e) => console.error("uncaughtException:", e));
 
 // Wait for the database (it may still be starting when the worker boots in Docker/hosting).
 for (let delay = 1000; !stop.stopped; delay = Math.min(delay * 2, 30_000)) {
-  try { await pool.query(SCHEMA); await syncCompanies(); break; }
+  try { await initSchema(); await syncCompanies(); break; }
   catch (e) { console.error(`database not ready (${(e as Error).message}); retrying in ${delay / 1000}s`); await sleep(delay); }
 }
 

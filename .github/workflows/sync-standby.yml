@@ -1,0 +1,27 @@
+name: Sync standby database
+# Copies job data from the main jobs database into the Neon (Frankfurt) standby that the site reads from if the main one is down.
+# Runs from GitHub because some home networks cannot resolve neon.tech. Needs repo secrets: JOBS_DATABASE_URL (or DATABASE_URL if you
+# have a single database) and NEON_FALLBACK_URL.
+on:
+  schedule: [{ cron: "40 3 * * *" }]   # daily
+  workflow_dispatch: {}
+concurrency: { group: sync-standby, cancel-in-progress: false }
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - name: Create tables on the standby
+        run: npx tsx scripts/init-db.ts
+        env:
+          DATABASE_URL: ${{ secrets.NEON_FALLBACK_URL }}
+          JOBS_DATABASE_URL: ${{ secrets.NEON_FALLBACK_URL }}
+      - name: Copy jobs
+        run: node scripts/migrate.mjs SRC DST 1200
+        env:
+          SRC: ${{ secrets.JOBS_DATABASE_URL || secrets.DATABASE_URL }}
+          DST: ${{ secrets.NEON_FALLBACK_URL }}

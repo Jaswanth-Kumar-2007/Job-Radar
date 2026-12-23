@@ -1,6 +1,6 @@
 // Creates the live_events table in the Neon database. Usage: node --env-file=.env scripts/live-setup.mjs
 import pg from "pg";
-const u = process.env.NEON_DATABASE_URL.replace(/[?&](sslmode|channel_binding)=[^&]*/g, "");
+const u = (process.env.DATABASE_URL_UNPOOLED ?? process.env.NEON_DATABASE_URL).replace(/[?&](sslmode|channel_binding)=[^&]*/g, "");
 const c = new pg.Client({ connectionString: u, ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: 15000 });
 await c.connect();
 await c.query(`CREATE TABLE IF NOT EXISTS live_events (

@@ -1,10 +1,10 @@
 import { pool } from "@/lib/db";
-import { currentUser, sameOrigin } from "@/lib/auth";
+import { currentUser, sameOrigin, invalidatesMe } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 
 const list = (v: unknown, max = 30, len = 60) => Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, len)).filter(Boolean))].slice(0, max) : [];
 
-export async function PUT(req: Request) {
+async function handlePUT(req: Request) {
   if (!sameOrigin(req)) return Response.json({ error: "Bad origin." }, { status: 403 });
   const user = await currentUser();
   if (!user) return Response.json({ error: "Not logged in." }, { status: 401 });
@@ -23,3 +23,5 @@ export async function PUT(req: Request) {
     return Response.json({ ok: true, prefs: p }, { headers: { "Cache-Control": "no-store" } });
   } catch { return Response.json({ error: "Could not save right now." }, { status: 503 }); }
 }
+
+export const PUT = invalidatesMe(handlePUT);

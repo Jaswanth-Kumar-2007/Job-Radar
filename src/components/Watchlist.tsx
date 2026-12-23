@@ -1,4 +1,5 @@
 "use client";
+import RunLoader from "@/components/RunLoader";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import JobRow, { MiniJob } from "./JobRow";
@@ -32,7 +33,7 @@ export default function Watchlist() {
     fetch(`/api/v1/jobs?company=${encodeURIComponent(keys)}&sort=${sort}&limit=30`).then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => setJobs(j.data)).catch(() => setJobs([]));
   }, [shown, sort, cos]);
 
-  if (!ready) return <div className="skeleton" style={{ height: 200, marginTop: 24 }} />;
+  if (!ready) return <RunLoader label="Loading your watchlist…" />;
   if (!user) return <div className="empty" style={{ padding: "56px 0" }}><h1>Watchlist</h1><p className="muted">Log in to follow companies and get notified when they post new jobs.</p><p><Link className="btn primary" href="/login?next=/watchlist">Log in</Link> <Link className="btn" href="/signup">Create account</Link></p></div>;
 
   return (

@@ -4,7 +4,8 @@ import { siteUrl } from "@/lib/site";
 import { createHash, randomBytes, scrypt as _scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
-import { pool, SCHEMA } from "./db";
+import { pool, initSchema } from "./db";
+import { rdel, rget, rset } from "./redis";
 
 const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, len: number, opts: object) => Promise<Buffer>;
 const COOKIE = "jr_session";
@@ -46,7 +47,7 @@ export async function startSession(userId: number) {
 export async function endSession() {
   const jar = await cookies();
   const t = jar.get(COOKIE)?.value;
-  if (t) await pool.query(`DELETE FROM sessions WHERE token_hash=$1`, [sha(t)]).catch(() => {});
+  if (t) { await rdel(`sess:${sha(t)}`); await pool.query(`DELETE FROM sessions WHERE token_hash=$1`, [sha(t)]).catch(() => {}); }
   jar.set(COOKIE, "", { httpOnly: true, sameSite: "lax", secure: secure(), path: "/", maxAge: 0 });
 }
 
@@ -55,14 +56,20 @@ export async function currentUser(): Promise<User | null> {
   try {
     const t = (await cookies()).get(COOKIE)?.value;
     if (!t) return null;
+    const ck = `sess:${sha(t)}`;
+    const hit = await rget<User>(ck);            // shared session cache: skips a database round trip on every request
+    if (hit) return hit;
     const q = `SELECT u.id,u.email,u.name,u.is_admin FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at > now()`;
     const r = await pool.query(q, [sha(t)]).catch(async (e) => { // production DB not migrated yet (no is_admin column): run the idempotent schema once, then retry
       if ((e as { code?: string }).code !== "42703") throw e;
-      await pool.query(SCHEMA);
+      await initSchema();
       return pool.query(q, [sha(t)]);
     });
     const u = r.rows[0];
-    return u ? { id: u.id, email: u.email, name: u.name, isAdmin: !!u.is_admin || adminEmails().includes(String(u.email).toLowerCase()) } : null;
+    if (!u) return null;
+    const user: User = { id: u.id, email: u.email, name: u.name, isAdmin: !!u.is_admin || adminEmails().includes(String(u.email).toLowerCase()) };
+    void rset(ck, user, 120);
+    return user;
   } catch { return null; }
 }
 export async function adminUser(): Promise<User | null> { const u = await currentUser(); return u?.isAdmin ? u : null; }
@@ -85,3 +92,10 @@ export function throttled(key: string, max = 10, windowMs = 15 * 60_000): boolea
 }
 export const clearThrottle = (key: string) => attempts.delete(key);
 export const clientIp = (req: Request) => (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
+
+/** Drop the cached /api/me bundle after a write (saved jobs, prefs, follows) so the next load is fresh. */
+export const forgetMe = (userId: number) => rdel(`me:${userId}`);
+/** Wrap a mutating route handler: after it runs, invalidate that user's cached bundle. */
+export function invalidatesMe<A extends unknown[]>(h: (...a: A) => Promise<Response>) {
+  return async (...a: A) => { const r = await h(...a); const u = await currentUser(); if (u) await forgetMe(u.id); return r; };
+}

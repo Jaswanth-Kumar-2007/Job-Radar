@@ -1,8 +1,8 @@
 // Idempotent: classify existing jobs (employment type, work mode, disclosed salary, dedupe key, content hash).
-import { pool, SCHEMA } from "../src/lib/db";
+import { pool, initSchema } from "../src/lib/db";
 import { contentHash, dedupeKey, detectEmployment, detectWorkMode, extractSalary } from "../src/lib/classify";
 
-await pool.query(SCHEMA);
+await initSchema();
 await pool.query(`UPDATE companies c SET first_scraped_at = (SELECT min(first_seen) FROM jobs j WHERE j.company_key=c.key) WHERE first_scraped_at IS NULL`);
 let total = 0, withSalary = 0;
 for (;;) {

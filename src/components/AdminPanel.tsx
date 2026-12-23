@@ -1,4 +1,5 @@
 "use client";
+import RunLoader from "@/components/RunLoader";
 import { useCallback, useEffect, useState } from "react";
 import { ago } from "@/lib/format";
 
@@ -21,7 +22,7 @@ export default function AdminPanel() {
   }
 
   if (err) return <div className="banner warn">{err}</div>;
-  if (!ov) return <div className="skeleton" style={{ height: 240, marginTop: 24 }} />;
+  if (!ov) return <RunLoader label="Loading admin data…" />;
   return (
     <div className="admin">
       <h1>Admin</h1>

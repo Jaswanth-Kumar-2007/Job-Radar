@@ -1,4 +1,5 @@
 "use client";
+import RunLoader from "@/components/RunLoader";
 import { useEffect, useState } from "react";
 
 type Row = { label: string; n: number; min: number; p25: number; median: number; avg: number; p75: number; max: number };
@@ -27,7 +28,7 @@ export default function SalaryInsights() {
         <select value={minN} onChange={(e) => setMinN(Number(e.target.value))} aria-label="Minimum samples"><option value={2}>≥ 2 postings</option><option value={3}>≥ 3 postings</option><option value={5}>≥ 5 postings</option><option value={10}>≥ 10 postings</option></select>
       </div>
       {err && <div className="banner warn">Insights are temporarily unavailable. <button className="link" onClick={() => setBy(by)}>Retry</button></div>}
-      {!res && !err && <div className="skeleton" style={{ height: 240 }} />}
+      {!res && !err && <RunLoader compact label="Crunching salaries…" />}
       {res && <>
         <div className="stats"><div className="stat"><b>{res.overall.n.toLocaleString()}</b><span>postings with a stated {res.currency} salary</span></div>
           <div className="stat"><b>{fmt(res.overall.median, res.currency)}</b><span>median (per year)</span></div><div className="stat"><b>{fmt(res.overall.avg, res.currency)}</b><span>average (per year)</span></div></div>

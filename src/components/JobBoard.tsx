@@ -1,4 +1,5 @@
 "use client";
+import RunLoader from "@/components/RunLoader";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import JobDetail from "./JobDetail";
@@ -205,7 +206,7 @@ export default function JobBoard() {
 
         {!loading && !items.length && !problem && <div className="empty"><p>No jobs match these filters.</p><button onClick={reset}>Clear filters</button></div>}
         <div className="cards">
-          {loading && !items.length && Array.from({ length: 6 }, (_, i) => <div key={i} className="skeleton card-sk" />)}
+          {loading && !items.length && <div style={{ gridColumn: "1 / -1" }}><RunLoader compact label="Scanning career sites…" /></div>}
           {items.map((j, i) => {
             const left = daysLeft(j.deadline), isNew = !!j.isNew, isUpdated = !!j.updatedAt && Date.now() - +new Date(j.updatedAt) < 7 * 864e5;
             const sal = j.salary ? `${j.salary.currency} ${fmtMoney(j.salary.min)}–${fmtMoney(j.salary.max)} / ${j.salary.period}` : null;

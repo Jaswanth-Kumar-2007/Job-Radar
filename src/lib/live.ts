@@ -5,7 +5,7 @@ export type LiveEvent = { id: string; company: string; title: string; url: strin
 
 /** Created on first use: building it needs NEON_REALTIME_SECRET, which must not be required at build time. */
 let rt: ReturnType<typeof createRealtime> | undefined;
-export const getRealtime = () => (rt ??= createRealtime({ secret: process.env.NEON_REALTIME_SECRET ?? "", db: "neondb" }));
+export const getRealtime = () => (rt ??= createRealtime({ url: process.env.NEON_REALTIME_URL ?? "", secret: process.env.NEON_REALTIME_SECRET ?? "", db: "neondb" }));
 
 // Fixed, read-only query with no user input: safe to expose to every visitor.
 export const liveFeedQuery = () =>

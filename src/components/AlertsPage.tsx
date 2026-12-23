@@ -1,4 +1,5 @@
 "use client";
+import RunLoader from "@/components/RunLoader";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Icon, { IconButton } from "./Icons";
@@ -57,7 +58,7 @@ export default function AlertsPage() {
     if (ok) loadMatches();
   }
 
-  if (!ready) return <div className="skeleton" style={{ height: 200, marginTop: 24 }} />;
+  if (!ready) return <RunLoader label="Checking your account…" />;
   if (!user) return (
     <div className="empty" style={{ padding: "56px 0" }}>
       <h1>Job alerts</h1><p className="muted">Log in to choose roles, skills and companies — we’ll show matching jobs and links here and in the bell icon.</p>

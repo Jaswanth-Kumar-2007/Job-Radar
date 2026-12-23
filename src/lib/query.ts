@@ -168,10 +168,14 @@ export async function getStatus() {
         count(*) FILTER (WHERE next_attempt <= now() AND enabled)::int due FROM companies WHERE enabled`),
     pool.query(`SELECT key,name,ats,consecutive_failures,quarantined,last_error,last_attempt,last_success,next_attempt
                 FROM companies WHERE enabled AND (consecutive_failures > 0 OR last_error IS NOT NULL) ORDER BY quarantined, consecutive_failures DESC, name LIMIT 200`),
-    pool.query(`SELECT v, updated_at FROM meta WHERE k='worker_heartbeat'`),
+    pool.query(`SELECT k, updated_at FROM meta WHERE k IN ('worker_heartbeat','last_cron_run')`),
   ]);
-  const beat = hb.rows[0]?.updated_at ? new Date(hb.rows[0].updated_at) : null;
-  return { summary: sum.rows[0], problems: bad.rows, worker: { lastHeartbeat: beat, alive: !!beat && Date.now() - +beat < 3 * 60_000 } };
+  const at = (k: string) => { const r = hb.rows.find((x) => x.k === k); return r ? new Date(r.updated_at) : null; };
+  const live = at("worker_heartbeat"), cron = at("last_cron_run");
+  const beat = [live, cron].filter(Boolean).sort((a, b) => +b! - +a!)[0] ?? null;
+  // alive = a continuous worker beat in the last 3 min, OR a scheduled (hourly) run completed within 90 min
+  const alive = (!!live && Date.now() - +live < 3 * 60_000) || (!!cron && Date.now() - +cron < 90 * 60_000);
+  return { summary: sum.rows[0], problems: bad.rows, worker: { lastHeartbeat: beat, alive } };
 }
 
 export async function getSkillFacets() {

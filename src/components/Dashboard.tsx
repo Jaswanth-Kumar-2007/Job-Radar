@@ -1,4 +1,5 @@
 "use client";
+import RunLoader from "@/components/RunLoader";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import JobCard from "./JobCard";
@@ -40,7 +41,7 @@ export default function Dashboard() {
   }, [user]);
 
   if (err) return <div className="banner warn">The dashboard is temporarily unavailable. <button className="link" onClick={() => location.reload()}>Retry</button></div>;
-  if (!d) return <div className="skeleton" style={{ height: 320, marginTop: 20 }} />;
+  if (!d) return <RunLoader label="Loading your dashboard…" />;
   const s = d.stats;
   return (
     <div className="dash">

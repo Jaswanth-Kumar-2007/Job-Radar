@@ -1,9 +1,9 @@
 // One-off/idempotent: compute skills + level for existing jobs, derive company websites, re-queue description enrichment.
-import { pool, SCHEMA } from "../src/lib/db";
+import { pool, initSchema } from "../src/lib/db";
 import { detectLevel, extractSkills } from "../src/lib/skills";
 import { companySite } from "../src/scraper/ingest";
 
-await pool.query(SCHEMA);
+await initSchema();
 let total = 0;
 for (;;) {
   const { rows } = await pool.query(`SELECT id, title, description FROM jobs WHERE level IS NULL LIMIT 2000`);

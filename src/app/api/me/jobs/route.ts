@@ -1,9 +1,9 @@
 import { pool } from "@/lib/db";
-import { currentUser, sameOrigin } from "@/lib/auth";
+import { currentUser, sameOrigin, invalidatesMe } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 
 /** POST {jobId, kind: "saved"|"applied", on: boolean} — or {bulk: [{jobId, kind}]} to merge guest data after login. */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   if (!sameOrigin(req)) return Response.json({ error: "Bad origin." }, { status: 403 });
   const user = await currentUser();
   if (!user) return Response.json({ error: "Not logged in." }, { status: 401 });
@@ -19,3 +19,5 @@ export async function POST(req: Request) {
     return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   } catch { return Response.json({ error: "Could not save right now." }, { status: 503 }); }
 }
+
+export const POST = invalidatesMe(handlePOST);

@@ -8,7 +8,7 @@ let got = null;
 sub.onStateChange((s) => console.log("state:", s.status));
 sub.onChange((snap) => { console.log("subscriber sees", snap.rows?.length ?? snap.data?.length, "row(s)"); const rows = snap.rows ?? snap.data ?? []; if (rows.some((r) => (r.row ?? r).title === "realtime-proof")) got = true; });
 await new Promise((r) => setTimeout(r, 4000));
-const c = new pg.Client({ connectionString: process.env.NEON_DATABASE_URL.replace(/[?&](sslmode|channel_binding)=[^&]*/g, ""), ssl: { rejectUnauthorized: false } });
+const c = new pg.Client({ connectionString: (process.env.DATABASE_URL_UNPOOLED ?? process.env.NEON_DATABASE_URL).replace(/[?&](sslmode|channel_binding)=[^&]*/g, ""), ssl: { rejectUnauthorized: false } });
 await c.connect();
 const ins = await c.query("INSERT INTO live_events(company,title,url) VALUES('Job Radar','realtime-proof','https://example.com') RETURNING id");
 console.log("inserted id", ins.rows[0].id);

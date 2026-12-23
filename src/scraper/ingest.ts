@@ -21,7 +21,7 @@ const LEASE_MIN = 15;                                                        // 
 const log = (m: string) => console.log(`${new Date().toISOString().slice(11, 19)} ${m}`);
 
 /** Keep storage small: descriptions are capped (full text lives on the source page, which every job links to). */
-const DESC_MAX = Number(process.env.DESC_MAX ?? 2500);
+const DESC_MAX = Number(process.env.DESC_MAX ?? 1200); // free Postgres tiers are small; the full text is one click away on the employer site
 export function capDesc(d?: string | null): string | null {
   if (!d) return null;
   if (d.length <= DESC_MAX) return d;
@@ -279,7 +279,8 @@ export async function maintenance() {
   // jobs from capped/incremental sources age out if not seen for a week
   const old = await pool.query(`UPDATE jobs SET status='closed' WHERE status='open' AND last_seen < now() - interval '7 days'`);
   // storage: closed jobs are kept 30 days, unless a user saved/applied to them
-  const purged = await pool.query(`DELETE FROM jobs WHERE status='closed' AND last_seen < now() - interval '30 days' AND NOT EXISTS (SELECT 1 FROM user_jobs u WHERE u.job_id = jobs.id)`);
+  const keep = (await pool.query(`SELECT DISTINCT job_id FROM user_jobs`)).rows.map((r) => r.job_id as string); // user database
+  const purged = await pool.query(`DELETE FROM jobs WHERE status='closed' AND last_seen < now() - interval '30 days' AND NOT (id = ANY($1::text[]))`, [keep]);
   if ((exp.rowCount ?? 0) + (old.rowCount ?? 0) + (purged.rowCount ?? 0)) log(`maintenance: closed ${exp.rowCount} expired, ${old.rowCount} stale; purged ${purged.rowCount} old closed`);
 }
 

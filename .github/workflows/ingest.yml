@@ -17,6 +17,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           INGEST_CONCURRENCY: "8"
+          DESC_MAX: "1200"
           REFRESH_MINUTES: "60"
           RETRY_MINUTES: "5"
           CRON_MAX_MINUTES: "45"
