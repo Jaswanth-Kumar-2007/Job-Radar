@@ -1,0 +1,233 @@
+
+> job-radar@0.1.0 dev
+> next dev
+
+   ▲ Next.js 15.5.31
+   - Local:        http://localhost:3000
+   - Network:      http://10.80.44.124:3000
+   - Environments: .env
+
+ ✓ Starting...
+ ✓ Ready in 2.2s
+ ○ Compiling /_not-found ...
+ ✓ Compiled /_not-found in 1451ms (607 modules)
+ GET /enc.js 404 in 1825ms
+ GET /enc.js 404 in 1818ms
+ ✓ Compiled /api/v1/stats in 408ms (608 modules)
+ GET /api/v1/jobs?page=1&limit=30 200 in 574ms
+ GET /api/v1/stats 200 in 572ms
+ GET /api/v1/stats 200 in 12ms
+ GET /api/v1/stats 200 in 19ms
+ ✓ Compiled /api/health in 164ms (610 modules)
+ GET /api/health 200 in 252ms
+ GET /api/v1/jobs?category=hft&limit=2 200 in 49ms
+ GET /api/v1/jobs?category=maang&q=engineer&limit=1 200 in 23ms
+ ✓ Compiled /api/v1/jobs/[id] in 155ms (612 modules)
+ GET /api/v1/jobs/browser:meta:h7b73a93141c2bea2d8ba 200 in 1000ms
+ ✓ Compiled /api/v1/companies/[key] in 176ms (614 modules)
+ GET /api/v1/companies/janestreet-site 200 in 991ms
+ ✓ Compiled /api/v1/feed in 192ms (616 modules)
+ GET /api/v1/feed?category=hft 200 in 248ms
+ ✓ Compiled /api/v1/openapi in 145ms (618 modules)
+ GET /api/v1/openapi 200 in 189ms
+ ○ Compiling /api/v1/ai ...
+ ✓ Compiled /api/v1/ai in 1791ms (1015 modules)
+ GET /enc.js 404 in 855ms
+ POST /api/v1/ai 503 in 2130ms
+ ○ Compiling / ...
+ ✓ Compiled / in 684ms (1033 modules)
+ GET / 200 in 1001ms
+ GET /api/v1/stats 200 in 48ms
+ ✓ Compiled /companies in 339ms (1039 modules)
+ GET /companies 200 in 714ms
+ ✓ Compiled /companies/[key] in 267ms (1041 modules)
+ GET /companies/google 200 in 1377ms
+ ✓ Compiled /docs in 254ms (1043 modules)
+ GET /docs 200 in 495ms
+ ✓ Compiled /status in 271ms (1045 modules)
+ GET /status 200 in 473ms
+ ✓ Compiled /jobs/[id] in 301ms (1051 modules)
+ GET /jobs/browser:meta:h7b73a93141c2bea2d8ba 200 in 1165ms
+ GET /api/v1/jobs/nope 404 in 36ms
+ OPTIONS /api/v1/jobs 204 in 30ms
+ GET /enc.js 404 in 46ms
+ GET /api/v1/jobs?category=hft&limit=2 200 in 24ms
+[db] idle client error: terminating connection due to administrator command
+[db] idle client error: terminating connection due to administrator command
+[db] idle client error: terminating connection due to administrator command
+[db] idle client error: terminating connection due to administrator command
+ GET /api/v1/jobs?category=hft&limit=2 200 in 13ms
+[api] 
+ GET /api/v1/jobs?q=zzzunique 503 in 16ms
+ GET /api/health 503 in 18ms
+ GET /status 200 in 58ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 57ms
+ GET /api/v1/stats 200 in 48ms
+ GET /api/health 200 in 25ms
+ GET /api/v1/jobs/browser%3Aapple%3Ahf38ab4dcf802b18ceba2 200 in 27ms
+ GET /api/v1/jobs/browser%3Aapple%3Ahf38ab4dcf802b18ceba2 200 in 15ms
+ GET /api/v1/stats 200 in 17ms
+ GET /enc.js 404 in 51ms
+ GET /api/health 200 in 27ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 41ms
+ GET /api/v1/stats 200 in 41ms
+ GET /enc.js 404 in 35ms
+ GET /api/v1/stats 200 in 14ms
+ GET /enc.js 404 in 32ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 50ms
+ GET /enc.js 404 in 33ms
+ GET /api/v1/stats 200 in 70ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 43ms
+ GET / 200 in 46ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 47ms
+ GET /api/v1/stats 200 in 71ms
+ GET /enc.js 404 in 30ms
+ GET /api/v1/stats 200 in 13ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 13ms
+ GET / 200 in 40ms
+ GET /api/v1/stats 200 in 12ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 16ms
+ GET /api/v1/jobs/lever%3Ajobgether%3A23d1f88e-c6b9-434c-a1f5-616c79c23015 200 in 18ms
+ GET /api/v1/jobs/lever%3Ajobgether%3A23d1f88e-c6b9-434c-a1f5-616c79c23015 200 in 11ms
+ GET / 200 in 34ms
+ ⚠ Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+Read more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+ GET /api/v1/stats 200 in 12ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 39ms
+ GET / 200 in 36ms
+ GET /api/v1/stats 200 in 15ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 18ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 27ms
+ GET /api/v1/stats 200 in 40ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 11ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 37ms
+ GET /enc.js 404 in 30ms
+ GET /api/v1/stats 200 in 109ms
+ GET /api/v1/stats 200 in 18ms
+[db] idle client error: terminating connection due to administrator command
+[db] idle client error: terminating connection due to administrator command
+ GET /api/health 200 in 26ms
+ GET /enc.js 404 in 32ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 66ms
+ GET / 200 in 42ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 33ms
+ GET /api/v1/stats 200 in 40ms
+ GET /enc.js 404 in 34ms
+ GET /api/v1/jobs?category=maang&page=1&limit=30 200 in 27ms
+ GET /api/v1/jobs/browser%3Aapple%3Ahc793e561e4c1f9a483e3 200 in 32ms
+ GET /api/v1/jobs/browser%3Aapple%3Ahc793e561e4c1f9a483e3 200 in 16ms
+ GET /api/v1/jobs/browser%3Aapple%3Ah884fcde2c1299b414137 200 in 28ms
+ GET /api/v1/jobs?q=G&category=maang&page=1&limit=30 200 in 29ms
+ GET /api/v1/jobs?q=Goo&category=maang&page=1&limit=30 200 in 30ms
+ GET /api/v1/jobs/browser%3Agoogle%3A144066128061047494 200 in 26ms
+ GET /docs 200 in 34ms
+ GET /status 200 in 46ms
+ GET /enc.js 404 in 39ms
+ GET / 200 in 23ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 95ms
+ GET /api/v1/stats 200 in 164ms
+ GET /api/v1/stats 200 in 16ms
+ GET /companies 200 in 73ms
+ GET /companies?page=2 200 in 67ms
+ GET /companies?q=wipro&category= 200 in 74ms
+ GET /enc.js 404 in 35ms
+ GET /companies?q=tcs&category= 200 in 84ms
+ GET /enc.js 404 in 40ms
+ GET /companies?q=infosys&category= 200 in 66ms
+ GET /enc.js 404 in 57ms
+ GET / 200 in 23ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 65ms
+ GET /api/v1/stats 200 in 106ms
+ GET /api/v1/stats 200 in 17ms
+ GET /api/v1/jobs?category=india&page=1&limit=30 200 in 18ms
+ GET /api/v1/jobs?q=w&category=india&page=1&limit=30 200 in 24ms
+ GET /api/v1/jobs?q=wi&category=india&page=1&limit=30 200 in 20ms
+ GET /api/v1/jobs?q=wip&category=india&page=1&limit=30 200 in 26ms
+ GET /api/v1/jobs?category=india&page=1&limit=30 200 in 18ms
+ GET /api/v1/jobs?category=india&page=1&limit=30 200 in 20ms
+ GET /api/v1/jobs?q=zo&category=india&page=1&limit=30 200 in 22ms
+ GET /api/v1/jobs?category=india&page=1&limit=30 200 in 19ms
+ GET /api/v1/jobs?category=india&page=1&limit=30 200 in 19ms
+ GET /api/v1/stats 200 in 103ms
+ GET /api/v1/jobs?category=india&page=1&limit=30 200 in 18ms
+ GET /api/v1/jobs?category=india&page=1&limit=30 200 in 32ms
+ GET /api/v1/jobs?category=india&page=1&limit=30 200 in 18ms
+ GET /api/v1/stats 200 in 91ms
+ GET /enc.js 404 in 31ms
+ GET /api/v1/jobs?category=india&page=1&limit=30 200 in 31ms
+ GET /api/v1/jobs?category=india&page=1&limit=30 200 in 14ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 60ms
+ GET /api/v1/jobs/workday%3Aadventhealth-ah_external_career_site%3Ah1ea13e5019b06c9fb0a1 200 in 26ms
+ GET /api/v1/stats 200 in 104ms
+ GET /enc.js 404 in 31ms
+ GET /api/v1/stats 200 in 99ms
+ GET /enc.js 404 in 45ms
+ GET /api/v1/stats 200 in 122ms
+ GET /enc.js 404 in 45ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 69ms
+ GET /api/v1/jobs?page=1&limit=30 200 in 21ms
+ ✓ Compiled in 537ms (403 modules)
+ GET /?job=workday%3Aadventhealth-ah_external_career_site%3Ah1ea13e5019b06c9fb0a1 200 in 112ms
+ GET /api/v1/stats 200 in 139ms
+ ✓ Compiled in 206ms (404 modules)
+ GET /?job=workday%3Aadventhealth-ah_external_career_site%3Ah1ea13e5019b06c9fb0a1 200 in 183ms
+ ✓ Compiled in 454ms (638 modules)
+ GET /?job=workday%3Aadventhealth-ah_external_career_site%3Ah1ea13e5019b06c9fb0a1 200 in 332ms
+ GET /?job=workday%3Aadventhealth-ah_external_career_site%3Ah1ea13e5019b06c9fb0a1 200 in 33ms
+ GET /enc.js 404 in 116ms
+ ✓ Compiled /api/v1/jobs/[id] in 262ms (406 modules)
+ GET /?job=browser%3Ameta%3A1105424948927978 200 in 115ms
+ GET /api/v1/jobs/browser%3Ameta%3A1105424948927978 200 in 405ms
+[api] column j.skills does not exist
+ GET /api/v1/jobs?page=1&limit=30 500 in 28ms
+[api] column j.skills does not exist
+ GET /api/v1/jobs?hasDeadline=1&page=1&limit=30 500 in 22ms
+ ✓ Compiled in 1214ms (661 modules)
+ GET /?hasDeadline=1&job=browser%3Ameta%3A1105424948927978 200 in 718ms
+ GET /?hasDeadline=1&job=browser%3Ameta%3A1105424948927978 200 in 30ms
+ ✓ Compiled /icon.svg in 239ms (441 modules)
+ GET /icon.svg?824d8eae1486d1c5 200 in 332ms
+ GET /api/v1/stats 200 in 99ms
+[api] column j.skills does not exist
+ GET /api/v1/jobs?hasDeadline=1&page=1&limit=30 500 in 22ms
+[api] column j.skills does not exist
+ GET /api/v1/jobs?hasDeadline=1&page=1&limit=30 500 in 16ms
+[api] column j.skills does not exist
+ GET /api/v1/jobs?hasDeadline=1&page=1&limit=30 500 in 20ms
+ GET /api/v1/jobs/browser%3Ameta%3A4505238863028026 200 in 35ms
+ GET /api/v1/jobs/browser%3Ameta%3A1023092976990066 200 in 27ms
+[api] column j.skills does not exist
+ GET /api/v1/jobs?page=1&limit=30 500 in 22ms
+ ✓ Compiled /api/v1/skills in 428ms (681 modules)
+ ✓ Compiled in 271ms (683 modules)
+ GET /api/v1/stats 200 in 692ms
+[api] column j.skills does not exist
+ GET /api/v1/jobs?page=1&limit=30 500 in 705ms
+[api] column "skills" does not exist
+ GET /api/v1/skills 500 in 748ms
+ GET /api/v1/jobs/browser%3Ameta%3A1023092976990066 200 in 681ms
+ GET /?job=browser%3Ameta%3A1023092976990066 200 in 568ms
+ GET /api/v1/jobs/browser%3Ameta%3A1023092976990066 200 in 22ms
+ ✓ Compiled in 406ms (699 modules)
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ GET /?job=browser%3Ameta%3A1023092976990066 200 in 409ms
+[api] column "skills" does not exist
+[api] column j.skills does not exist
+ GET /icon.svg?824d8eae1486d1c5 200 in 41ms
+[api] column "skills" does not exist
+ GET /api/v1/skills 500 in 56ms
+ GET /api/v1/stats 200 in 113ms
+[api] column j.skills does not exist
+ GET /api/v1/jobs?page=1&limit=30 500 in 122ms
+ GET /api/v1/jobs/browser%3Ameta%3A1023092976990066 200 in 119ms
+ GET /api/v1/jobs/browser%3Ameta%3A1023092976990066 200 in 22ms
+ GET /enc.js 404 in 49ms
+ GET /enc.js 404 in 36ms
+ ⚠ Found a change in next.config.mjs. Restarting the server to apply the changes...
+   ▲ Next.js 15.5.31
+   - Local:        http://localhost:3000
+   - Network:      http://10.80.44.124:3000
+   - Environments: .env
+
+ ✓ Starting...
+ ✓ Ready in 1947ms

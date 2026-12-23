@@ -1,0 +1,880 @@
+[
+ {
+  "name": "Google",
+  "slug": "google",
+  "ats": "browser",
+  "categories": [
+   "maang",
+   "big-tech"
+  ],
+  "website": "https://www.google.com",
+  "url": "https://www.google.com/about/careers/applications/jobs/results/?page={page}",
+  "profile": "google",
+  "maxPages": 15,
+  "maxJobs": 300
+ },
+ {
+  "name": "Meta",
+  "slug": "meta",
+  "ats": "browser",
+  "categories": [
+   "maang",
+   "big-tech"
+  ],
+  "website": "https://www.meta.com",
+  "url": "https://www.metacareers.com/jobsearch",
+  "maxJobs": 2000,
+  "profile": "meta"
+ },
+ {
+  "name": "Apple",
+  "slug": "apple",
+  "ats": "browser",
+  "categories": [
+   "maang",
+   "big-tech"
+  ],
+  "website": "https://www.apple.com",
+  "url": "https://jobs.apple.com/en-us/search?sort=newest&page={page}",
+  "maxPages": 25,
+  "maxJobs": 500,
+  "profile": "apple"
+ },
+ {
+  "name": "Amazon",
+  "slug": "amazon",
+  "ats": "amazon",
+  "categories": [
+   "maang",
+   "big-tech"
+  ],
+  "website": "https://www.amazon.com"
+ },
+ {
+  "name": "Netflix",
+  "slug": "netflix",
+  "ats": "eightfold",
+  "categories": [
+   "maang",
+   "big-tech"
+  ],
+  "website": "https://www.netflix.com",
+  "host": "explore.jobs.netflix.net",
+  "domain": "netflix.com"
+ },
+ {
+  "name": "Microsoft",
+  "slug": "microsoft",
+  "ats": "browser",
+  "categories": [
+   "maang",
+   "big-tech"
+  ],
+  "website": "https://www.microsoft.com",
+  "maxJobs": 2100,
+  "profile": "eightfold",
+  "host": "apply.careers.microsoft.com",
+  "domain": "microsoft.com"
+ },
+ {
+  "name": "Jane Street",
+  "slug": "janestreet-site",
+  "ats": "janestreet",
+  "categories": [
+   "hft"
+  ],
+  "website": "https://www.janestreet.com"
+ },
+ {
+  "name": "Hudson River Trading",
+  "slug": "wehrtyou",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "Jump Trading",
+  "slug": "jumptrading",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "Optiver",
+  "slug": "optiver",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "Optiver US",
+  "slug": "optiverus",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "IMC Trading",
+  "slug": "imc",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "DRW",
+  "slug": "drweng",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "Tower Research Capital",
+  "slug": "towerresearchcapital",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "Akuna Capital",
+  "slug": "akunacapital",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "Five Rings",
+  "slug": "fiveringsllc",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "XTX Markets",
+  "slug": "xtxmarketstechnologies",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "Virtu Financial",
+  "slug": "virtu",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "Flow Traders",
+  "slug": "flowtraders",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "AQR Capital Management",
+  "slug": "aqr",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "PDT Partners",
+  "slug": "pdtpartners",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "Mako Trading",
+  "slug": "mako",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "Belvedere Trading",
+  "slug": "belvederetrading",
+  "ats": "lever",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "Squarepoint Capital",
+  "slug": "squarepointcapital",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "Point72",
+  "slug": "point72",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "Vatic Labs",
+  "slug": "vaticlabs",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "Graviton Research Capital",
+  "slug": "gravitonresearchcapital",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "DV Trading",
+  "slug": "dvtrading",
+  "ats": "greenhouse",
+  "categories": [
+   "hft"
+  ]
+ },
+ {
+  "name": "Citadel",
+  "slug": "citadel",
+  "ats": "browser",
+  "categories": [
+   "hft"
+  ],
+  "website": "https://www.citadel.com",
+  "url": "https://www.citadel.com/careers/open-opportunities/",
+  "linkPattern": "/careers/details/[a-z0-9-]+",
+  "scroll": true,
+  "maxJobs": 300
+ },
+ {
+  "name": "Two Sigma",
+  "slug": "twosigma",
+  "ats": "browser",
+  "categories": [
+   "hft"
+  ],
+  "website": "https://www.twosigma.com",
+  "url": "https://careers.twosigma.com/careers/OpenRoles/?jobRecordsPerPage=10&jobOffset={offset}",
+  "pageSize": 10,
+  "linkPattern": "/careers/JobDetail/",
+  "maxPages": 40,
+  "maxJobs": 300
+ },
+ {
+  "name": "D. E. Shaw Group",
+  "slug": "deshaw",
+  "ats": "browser",
+  "categories": [
+   "hft"
+  ],
+  "website": "https://www.deshaw.com",
+  "url": "https://www.deshaw.com/careers/choose-your-path",
+  "linkPattern": "/careers/[a-z0-9-]+-\\d+$",
+  "maxJobs": 200
+ },
+ {
+  "name": "Swiggy",
+  "slug": "swiggy",
+  "ats": "smartrecruiters",
+  "categories": [
+   "india"
+  ]
+ },
+ {
+  "name": "Freshworks",
+  "slug": "freshworks",
+  "ats": "smartrecruiters",
+  "categories": [
+   "india"
+  ]
+ },
+ {
+  "name": "Cars24",
+  "slug": "cars24",
+  "ats": "smartrecruiters",
+  "categories": [
+   "india"
+  ]
+ },
+ {
+  "name": "Unacademy",
+  "slug": "unacademy",
+  "ats": "smartrecruiters",
+  "categories": [
+   "india"
+  ]
+ },
+ {
+  "name": "InMobi",
+  "slug": "inmobi",
+  "ats": "greenhouse",
+  "categories": [
+   "india"
+  ]
+ },
+ {
+  "name": "Groww",
+  "slug": "groww",
+  "ats": "greenhouse",
+  "categories": [
+   "india"
+  ]
+ },
+ {
+  "name": "Druva",
+  "slug": "druva",
+  "ats": "greenhouse",
+  "categories": [
+   "india"
+  ]
+ },
+ {
+  "name": "Meesho",
+  "slug": "meesho",
+  "ats": "lever",
+  "categories": [
+   "india"
+  ]
+ },
+ {
+  "name": "CRED",
+  "slug": "cred",
+  "ats": "lever",
+  "categories": [
+   "india"
+  ]
+ },
+ {
+  "name": "Zoho",
+  "slug": "zoho",
+  "ats": "rss",
+  "categories": [
+   "india"
+  ],
+  "website": "https://www.zoho.com",
+  "url": "https://careers.zohocorp.com/jobs/Careers/rss"
+ },
+ {
+  "name": "Wipro",
+  "slug": "wipro",
+  "ats": "browser",
+  "categories": [
+   "india",
+   "big-tech"
+  ],
+  "website": "https://www.wipro.com",
+  "url": "https://careers.wipro.com/search/?q=&locationsearch=&startrow={offset}",
+  "pageSize": 25,
+  "linkPattern": "/job/[^/]+/\\d+-en_US",
+  "maxPages": 40,
+  "maxJobs": 1000
+ },
+ {
+  "name": "Infosys",
+  "slug": "infosys",
+  "ats": "browser",
+  "categories": [
+   "india",
+   "big-tech"
+  ],
+  "website": "https://www.infosys.com",
+  "url": "https://digitalcareers.infosys.com/infosys/global-careers",
+  "linkPattern": "/company-job/description/reqid/",
+  "scroll": true,
+  "maxJobs": 300
+ },
+ {
+  "name": "Adobe",
+  "slug": "adobe",
+  "ats": "workday",
+  "categories": [
+   "big-tech"
+  ],
+  "website": "https://www.adobe.com",
+  "tenant": "adobe",
+  "wd": "wd5",
+  "site": "external_experienced"
+ },
+ {
+  "name": "Intel",
+  "slug": "intel",
+  "ats": "workday",
+  "categories": [
+   "big-tech",
+   "hardware"
+  ],
+  "website": "https://www.intel.com",
+  "tenant": "intel",
+  "wd": "wd1",
+  "site": "External"
+ },
+ {
+  "name": "Micron Technology",
+  "slug": "micron",
+  "ats": "workday",
+  "categories": [
+   "hardware"
+  ],
+  "website": "https://www.micron.com",
+  "tenant": "micron",
+  "wd": "wd1",
+  "site": "External"
+ },
+ {
+  "name": "Broadcom",
+  "slug": "broadcom",
+  "ats": "workday",
+  "categories": [
+   "hardware"
+  ],
+  "website": "https://www.broadcom.com",
+  "tenant": "broadcom",
+  "wd": "wd1",
+  "site": "External_Career"
+ },
+ {
+  "name": "Applied Materials",
+  "slug": "appliedmaterials",
+  "ats": "workday",
+  "categories": [
+   "hardware"
+  ],
+  "website": "https://www.appliedmaterials.com",
+  "tenant": "amat",
+  "wd": "wd1",
+  "site": "External"
+ },
+ {
+  "name": "Cadence Design Systems",
+  "slug": "cadencedesign",
+  "ats": "workday",
+  "categories": [
+   "hardware"
+  ],
+  "website": "https://www.cadence.com",
+  "tenant": "cadence",
+  "wd": "wd1",
+  "site": "External_Careers"
+ },
+ {
+  "name": "Motorola Solutions",
+  "slug": "motorolasolutions",
+  "ats": "workday",
+  "categories": [
+   "hardware"
+  ],
+  "website": "https://www.motorolasolutions.com",
+  "tenant": "motorolasolutions",
+  "wd": "wd5",
+  "site": "Careers"
+ },
+ {
+  "name": "Remotive",
+  "slug": "remotive",
+  "ats": "remotive",
+  "categories": [
+   "aggregator"
+  ],
+  "website": "https://remotive.com",
+  "refreshMinutes": 360,
+  "description": "Aggregator of remote jobs (credited as a source; every listing links to the original posting)."
+ },
+ {
+  "name": "Arbeitnow",
+  "slug": "arbeitnow",
+  "ats": "arbeitnow",
+  "categories": [
+   "aggregator"
+  ],
+  "website": "https://www.arbeitnow.com",
+  "refreshMinutes": 180
+ },
+ {
+  "name": "The Muse",
+  "slug": "themuse",
+  "ats": "themuse",
+  "categories": [
+   "aggregator"
+  ],
+  "website": "https://www.themuse.com",
+  "refreshMinutes": 240,
+  "requiresEnv": "MUSE_API_KEY"
+ },
+ {
+  "name": "Adzuna",
+  "slug": "adzuna",
+  "ats": "adzuna",
+  "categories": [
+   "aggregator"
+  ],
+  "website": "https://www.adzuna.com",
+  "refreshMinutes": 180,
+  "requiresEnv": "ADZUNA_APP_KEY"
+ },
+ {
+  "name": "Jooble",
+  "slug": "jooble",
+  "ats": "jooble",
+  "categories": [
+   "aggregator"
+  ],
+  "website": "https://jooble.org",
+  "refreshMinutes": 180,
+  "requiresEnv": "JOOBLE_API_KEY"
+ },
+ {
+  "name": "NVIDIA",
+  "slug": "nvidia",
+  "ats": "browser",
+  "categories": [
+   "big-tech",
+   "hardware",
+   "ai"
+  ],
+  "website": "https://www.nvidia.com",
+  "maxJobs": 2000,
+  "profile": "eightfold",
+  "host": "jobs.nvidia.com",
+  "domain": "nvidia.com"
+ },
+ {
+  "name": "Glean",
+  "slug": "glean",
+  "ats": "smartrecruiters",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "PlanetScale",
+  "slug": "planetscale",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Stability AI",
+  "slug": "stabilityai",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Together AI",
+  "slug": "togetherai",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "CoreWeave",
+  "slug": "coreweave",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Tenstorrent",
+  "slug": "tenstorrent",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Snyk",
+  "slug": "snyk",
+  "ats": "ashby",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Lightmatter",
+  "slug": "lightmatter",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Canva",
+  "slug": "canva",
+  "ats": "smartrecruiters",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Cerebras",
+  "slug": "cerebras",
+  "ats": "ashby",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Calendly",
+  "slug": "calendly",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Oyster",
+  "slug": "oyster",
+  "ats": "ashby",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Webflow",
+  "slug": "webflow",
+  "ats": "ashby",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Alchemy",
+  "slug": "alchemy",
+  "ats": "ashby",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Consensys",
+  "slug": "consensys",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Remote",
+  "slug": "remote",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Miro",
+  "slug": "miro",
+  "ats": "ashby",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Fireblocks",
+  "slug": "fireblocks",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Circle",
+  "slug": "circle",
+  "ats": "ashby",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "N26",
+  "slug": "n26",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Slice",
+  "slug": "slice",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Wise",
+  "slug": "wise",
+  "ats": "smartrecruiters",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Lattice",
+  "slug": "lattice",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Whatfix",
+  "slug": "whatfix",
+  "ats": "smartrecruiters",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Monzo",
+  "slug": "monzo",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Observe.AI",
+  "slug": "observeai",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Gong",
+  "slug": "gong",
+  "ats": "smartrecruiters",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Redis",
+  "slug": "redis",
+  "ats": "ashby",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "ClickHouse",
+  "slug": "clickhouse",
+  "ats": "ashby",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Airbyte",
+  "slug": "airbyte",
+  "ats": "ashby",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Amplitude",
+  "slug": "amplitude",
+  "ats": "ashby",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Prefect",
+  "slug": "prefect",
+  "ats": "ashby",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Cockroach Labs",
+  "slug": "cockroachlabs",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Khan Academy",
+  "slug": "khanacademy",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Grafana Labs",
+  "slug": "grafanalabs",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Saronic",
+  "slug": "saronic",
+  "ats": "ashby",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Planet Labs",
+  "slug": "planetlabs",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Archer",
+  "slug": "archer",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Headway",
+  "slug": "headway",
+  "ats": "ashby",
+  "categories": [
+   "startup"
+  ]
+ },
+ {
+  "name": "Ginkgo Bioworks",
+  "slug": "ginkgobioworks",
+  "ats": "greenhouse",
+  "categories": [
+   "startup"
+  ]
+ }
+]

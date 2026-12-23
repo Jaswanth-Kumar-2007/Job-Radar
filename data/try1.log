@@ -1,0 +1,26 @@
+
+> job-radar@0.1.0 try
+> tsx --env-file-if-exists=.env scripts/try.ts meta microsoft apple
+
+04:56:12 companies synced: 1896 defined, 0 new
+05:00:16 ✓ Meta (browser) 1406 jobs
+meta OK 243.6s {
+  n: 1406,
+  with_desc: 1406,
+  with_deadline: 0,
+  sample: 'Account Executive, Model AI API'
+}
+05:03:52 ✓ Microsoft (browser) 2010 jobs
+microsoft OK 215.9s {
+  n: 1971,
+  with_desc: 80,
+  with_deadline: 0,
+  sample: 'Account Executive - Digital Native'
+}
+05:07:11 ✓ Apple (browser) 493 jobs
+apple OK 199.2s {
+  n: 487,
+  with_desc: 487,
+  with_deadline: 0,
+  sample: 'Accessibility Engineer (Web Accessibility SME)'
+}

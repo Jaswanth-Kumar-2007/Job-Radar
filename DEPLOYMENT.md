@@ -1,0 +1,73 @@
+# Job Radar: storage architecture and deployment
+
+## 1. What actually uses storage (measured on the local database)
+
+| Consumer | Size | Notes |
+| --- | --- | --- |
+| `jobs.description` | ~509 MB of 675 MB (before the cap) | Full text of ~160k postings, averaging 4.3 KB |
+| Indexes (trigram search, pkey, skills, ...) | ~110 MB | The title/company/location trigram index is the largest |
+| Everything else (companies, users, sessions, notifications) | < 5 MB | Negligible |
+
+Decisions taken, based on those numbers:
+
+1. **Descriptions are capped at 2,500 characters** (`DESC_MAX`). Every job keeps its `url`, so the full text is one click away at the source. This took the dataset from 675 MB to about 334 MB with all 160k jobs.
+2. **Closed jobs are deleted after 30 days** unless a user saved or applied to them (done in `maintenance()` every cycle).
+3. **Only open jobs plus recently closed ones are copied** when migrating.
+
+## 2. Do we need more than PostgreSQL? (evaluated, not blindly adopted)
+
+| Option | Verdict for this project's scale |
+| --- | --- |
+| Postgres for jobs, companies, users, alerts | **Keep.** Everything is relational, and queries are 20-200 ms at 160k rows. |
+| Object storage (Cloudflare R2 free: 10 GB, no egress fees) for raw payloads / HTML snapshots | **Not needed yet.** We do not store raw payloads or snapshots, so there is nothing to offload. Adopt R2 only if you decide to archive raw source responses or full descriptions; the DB would then keep a 2.5 KB excerpt plus an object key. |
+| Cache (Redis/Upstash) | **Not needed.** `/api/v1/*` already has a short in-process cache with a stale-on-error fallback, and the CDN can cache public GETs. Revisit when running several web instances. |
+| Dedicated search (Meilisearch/Typesense/OpenSearch) | **Not needed.** The trigram index answers keyword search fast. Revisit above ~1M jobs or when ranked fuzzy search is required. |
+| Separate ingestion logs / monitoring | **Already covered:** per-source `last_success`, `last_error`, `consecutive_failures`, `job_count` live on `companies` and are shown on `/status`. A hosted log service is optional. |
+
+**Recommended production architecture (smallest thing that works):**
+
+- **Database:** one Postgres. Supabase Free (500 MB) fits today's capped dataset (about 334 MB) but has little headroom as aggregators add jobs; **Supabase Pro (8 GB) or Neon Launch** is the comfortable choice. Neon Free is 0.5 GB per project in the current plans; check your console. Use a second free project only as a *backup target*, not as a second live database (splitting live tables across providers adds failure modes and cross-DB joins you do not have today).
+- **Web:** Vercel (or any Node host / the Docker image). It is stateless.
+- **Worker:** one always-on process with at least 1 GB RAM (Chromium is used for Google/Meta/Apple/Microsoft). Railway, Render, Fly.io, or your own machine pointed at the hosted database.
+
+## 3. Migrating the database safely
+
+The local database stays untouched throughout: it is both source and rollback.
+
+```bash
+# 1. Create the schema on the target (also adds the companies list; about 5 minutes over the internet)
+DATABASE_URL="<target url>" npm run db:init
+
+# 2. Copy data (descriptions capped, closed jobs older than 30 days skipped). Resumable: re-running is safe.
+node --env-file=.env scripts/migrate.mjs DB_LOCAL DB_SUPA1 2500
+
+# 3. Integrity check: the script prints source vs target job counts; also compare:
+#    select count(*) from jobs where status='open';   -- on both
+# 4. Point DATABASE_URL at the target (web + worker) and restart both.
+```
+
+If anything looks wrong, point `DATABASE_URL` back at the local database: nothing was changed there.
+
+**Backups:** `pg_dump "$DATABASE_URL" -Fc -f jobradar.dump` (jobs are re-creatable by the worker, but users, saved jobs, follows and preferences are not). Supabase Pro and Neon include point-in-time restore; on a free tier, schedule the `pg_dump` weekly (a GitHub Actions cron works). Or `node scripts/migrate.mjs DB_SUPA1 DB_SUPA2` copies the data to the spare project.
+
+## 4. Deploying
+
+### Web on Vercel
+1. Push the repo to GitHub, import it in Vercel (Framework: Next.js).
+2. Environment variables: `DATABASE_URL` (pooled string, port 6543 on Supabase), `DB_POOL_MAX=3`, `SITE_URL=https://<your-domain>`, optional `ANTHROPIC_API_KEY`.
+3. Deploy. Check `https://<domain>/api/health` and `/status`.
+
+### Web with Docker (any host)
+`docker build -f Dockerfile.web -t jobradar-web .` then run with the same variables; it listens on port 3000 and has a health check.
+
+### Worker (always-on)
+`docker build -f Dockerfile.worker -t jobradar-worker .` and run with `DATABASE_URL`, `REFRESH_MINUTES=60`, `RETRY_MINUTES=5`, plus any aggregator keys. It needs outbound internet only. Without Docker: `npm ci && npx playwright install --with-deps chromium && npm run worker`.
+
+### After the first deploy
+- Open `/status`: every source shows last success, failures and job count.
+- Create an account, follow a company, save a job that has a closing date, and open the bell menu.
+- Rotate any credential that was ever pasted into a chat or committed.
+
+## 5. Sign-in and email
+
+Accounts, sessions (httpOnly cookie, hashed token) and password hashing (scrypt) are built in. **Not implemented:** email verification, password reset and email delivery. Until email verification exists, the email notification path is disabled on purpose (it would otherwise email unverified addresses). Reminders and watchlist alerts are delivered in-app (bell icon and the Alerts page).

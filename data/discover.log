@@ -1,0 +1,52 @@
+greenhouse: 8255 candidates, 8255 to probe
+  greenhouse 500/8255
+  greenhouse 1000/8255
+  greenhouse 1500/8255
+  greenhouse 2000/8255
+  greenhouse 2500/8255
+  greenhouse 3000/8255
+  greenhouse 3500/8255
+  greenhouse 4000/8255
+  greenhouse 4500/8255
+  greenhouse 5000/8255
+  greenhouse 5500/8255
+  greenhouse 6000/8255
+  greenhouse 6500/8255
+  greenhouse 7000/8255
+  greenhouse 7500/8255
+  greenhouse 8000/8255
+  greenhouse: 616 live boards kept
+lever: 4356 candidates, 4356 to probe
+  lever 500/4356
+  lever 1000/4356
+  lever 1500/4356
+  lever 2000/4356
+  lever 2500/4356
+  lever 3000/4356
+  lever 3500/4356
+  lever 4000/4356
+  lever: 450 live boards kept
+ashby: 3136 candidates, 3136 to probe
+  ashby 500/3136
+  ashby 1000/3136
+  ashby 1500/3136
+  ashby 2000/3136
+  ashby 2500/3136
+  ashby 3000/3136
+  ashby: 350 live boards kept
+workday: 6785 candidates, 6785 to probe
+  workday 500/6785
+  workday 1000/6785
+  workday 1500/6785
+  workday 2000/6785
+  workday 2500/6785
+  workday 3000/6785
+  workday 3500/6785
+  workday 4000/6785
+  workday 4500/6785
+  workday 5000/6785
+  workday 5500/6785
+  workday 6000/6785
+  workday 6500/6785
+  workday: 350 live boards kept
+discovered.json: 1766 companies

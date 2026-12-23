@@ -1,0 +1,97 @@
+=== https://careers.wipro.com/search/?q=&locationsearch=
+TITLE Wipro Limited Jobs
+links 59
+job/ 10 [
+  'https://careers.wipro.com/job/Configurator-L4/40585-en_US',
+  'https://careers.wipro.com/job/TECHNO-FUNCTIONAL-CONSULTANT-L1/142130-en_US',
+  'https://careers.wipro.com/job/BMC-Helix-ITSM-Senior-Developer/126302-en_US'
+]
+requisition 0 []
+API: [
+  '200 https://careers.wipro.com/search/?q=&locationsearch=',
+  '200 https://careers.wipro.com/services/t/l?referrer=&ctid=c7a1c688-2a1e-4898-bbdb-23ea60407eb8&landing=https%3A%2F%2Fcareers.wipro.com%2Fsearch%',
+  '200 https://careers.wipro.com/services/recruiting/v1/jobs',
+=== https://digitalcareers.infosys.com/infosys/global-careers
+TITLE Explore Opportunities at Infosys
+links 125
+job 25 [
+  'https://digitalcareers.infosys.com/global-careers/company-job/description/reqid/157497BR',
+  'https://digitalcareers.infosys.com/global-careers/company-job/description/reqid/157493BR',
+  'https://digitalcareers.infosys.com/global-careers/company-job/description/reqid/157492BR'
+]
+requisition 0 []
+apply 2 [
+  'https://www.infosys.com/careers/apply.html',
+  'https://www.infosys.com/careers/apply/recruitment-fraud-alert.html'
+]
+=== https://www.tcs.com/careers/india
+TITLE Access Denied
+links 0
+job 0 []
+opening 0 []
+API: []
+=== https://careers.zohocorp.com/jobs/Careers
+TITLE Zoho Corp Careers
+links 15
+jobs/Careers/ 3 [
+  'https://careers.zohorecruit.com/jobs/Careers/rss',
+  'https://careers.zohocorp.com/jobs/Careers/193779000024445975/Technical-Support-Engineers?source=CareerSite',
+  'https://careers.zohocorp.com/jobs/Careers/193779000024446028/Sales-Executives?source=CareerSite'
+]
+jobdetail 0 []
+API: [
+  '200 https://careers.zohocorp.com/jobs/Careers',
+  '200 https://convokraft.zoho.in/api/v1/sdkcontract',
+  '200 https://careers.zohocorp.com/recruit/v2/chat-bot/cand-login-session',
+=== https://careers.hcltech.com/go/India/9203155/
+TITLE 
+links 61
+job/ 0 []
+API: [
+  '200 https://careers.hcltech.com/services/t/l?referrer=&ctid=56d1a1ae-fb11-447e-acdf-291bc5be32e7&landing=https%3A%2F%2Fcareers.hcltech.com%2Ferr'
+]
+=== https://careers.cognizant.com/global-en/jobs/
+TITLE Job openings at Cognizant | Cognizant Careers
+links 65
+jobs/ 24 [
+  'https://careers.cognizant.com/global-en/jobs/#content',
+  'https://careers.cognizant.com/global-en/jobs/',
+  'https://careers.cognizant.com/us-en/jobs/'
+]
+API: [
+  '200 https://careers.cognizant.com/global-en/jobs/',
+  '200 https://maps.googleapis.com/maps/api/mapsjs/gen_204?csp_test=true'
+]
+=== https://careers.techmahindra.com/
+TITLE Careers & Job Opportunities with Tech Mahindra
+links 31
+job 1 [
+  'https://careers.techmahindra.com/Images/IT_Fraud/Fradulent_Job_Offers_Recruitment_Warning.pdf'
+]
+API: [
+  '200 https://geolocation.onetrust.com/cookieconsentpub/v1/geo/location'
+]
+=== https://www.capgemini.com/in-en/careers/join-capgemini/job-search/
+TITLE Join us for Bright Careers | Capgemini India
+links 169
+job 5 [
+  'https://www.capgemini.com/in-en/careers/join-capgemini/job-search/?page=1&size=11&country_code=in-en#main-content',
+  'https://www.capgemini.com/in-en/careers/join-capgemini/job-search/',
+  'https://www.capgemini.com/in-en/careers/join-capgemini/job-search/?page=1&size=11&country_code=in-en#'
+]
+API: [
+  '200 https://www.capgemini.com/in-en/careers/join-capgemini/job-search/',
+  '200 https://www.capgemini.com/in-en/wp-content/plugins/cg-jobs/inc/search/app/build/cb77601ab23e308bfa7a.jpg'
+]
+=== https://careers.ltimindtree.com/
+goto page.goto: net::ERR_NAME_NOT_RESOLVED at https://careers.ltimindtree.com/
+Call l
+TITLE 
+links 0
+job 0 []
+API: []
+=== https://www.flipkartcareers.com/
+TITLE Flipkart Careers - Maximise Your Potential
+links 22
+job 1 [ 'https://www.flipkartcareers.com/jobslist' ]
+API: []

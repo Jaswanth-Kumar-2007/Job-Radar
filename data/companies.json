@@ -1,0 +1,537 @@
+[
+ {
+  "name": "Affirm",
+  "slug": "affirm",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Airbnb",
+  "slug": "airbnb",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Airtable",
+  "slug": "airtable",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Anthropic",
+  "slug": "anthropic",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Anyscale",
+  "slug": "anyscale",
+  "ats": "ashby"
+ },
+ {
+  "name": "Asana",
+  "slug": "asana",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Ashby",
+  "slug": "ashby",
+  "ats": "ashby"
+ },
+ {
+  "name": "Baseten",
+  "slug": "baseten",
+  "ats": "ashby"
+ },
+ {
+  "name": "Binance",
+  "slug": "binance",
+  "ats": "lever"
+ },
+ {
+  "name": "BoschGroup",
+  "slug": "BoschGroup",
+  "ats": "smartrecruiters"
+ },
+ {
+  "name": "Brex",
+  "slug": "brex",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Calm",
+  "slug": "calm",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Carta",
+  "slug": "carta",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Checkr",
+  "slug": "checkr",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Chime",
+  "slug": "chime",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Cloudflare",
+  "slug": "cloudflare",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Cohere",
+  "slug": "cohere",
+  "ats": "ashby"
+ },
+ {
+  "name": "Coinbase",
+  "slug": "coinbase",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Contentful",
+  "slug": "contentful",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Cred",
+  "slug": "cred",
+  "ats": "lever"
+ },
+ {
+  "name": "Crypto",
+  "slug": "crypto",
+  "ats": "lever"
+ },
+ {
+  "name": "Databricks",
+  "slug": "databricks",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Datadog",
+  "slug": "datadog",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Decagon",
+  "slug": "decagon",
+  "ats": "ashby"
+ },
+ {
+  "name": "Discord",
+  "slug": "discord",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Dropbox",
+  "slug": "dropbox",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Duolingo",
+  "slug": "duolingo",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Elastic",
+  "slug": "elastic",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Elevenlabs",
+  "slug": "elevenlabs",
+  "ats": "ashby"
+ },
+ {
+  "name": "Epicgames",
+  "slug": "epicgames",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Experian",
+  "slug": "Experian",
+  "ats": "smartrecruiters"
+ },
+ {
+  "name": "Faire",
+  "slug": "faire",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Fampay",
+  "slug": "fampay",
+  "ats": "lever"
+ },
+ {
+  "name": "Fastly",
+  "slug": "fastly",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Figma",
+  "slug": "figma",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Fivetran",
+  "slug": "fivetran",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Flatironhealth",
+  "slug": "flatironhealth",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Flexport",
+  "slug": "flexport",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Gemini",
+  "slug": "gemini",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Gitlab",
+  "slug": "gitlab",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Gusto",
+  "slug": "gusto",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Harvey",
+  "slug": "harvey",
+  "ats": "ashby"
+ },
+ {
+  "name": "Hex",
+  "slug": "hex",
+  "ats": "ashby"
+ },
+ {
+  "name": "Instacart",
+  "slug": "instacart",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Intercom",
+  "slug": "intercom",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Linear",
+  "slug": "linear",
+  "ats": "ashby"
+ },
+ {
+  "name": "Lucidsoftware",
+  "slug": "lucidsoftware",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Lyft",
+  "slug": "lyft",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Matchgroup",
+  "slug": "matchgroup",
+  "ats": "lever"
+ },
+ {
+  "name": "Meesho",
+  "slug": "meesho",
+  "ats": "lever"
+ },
+ {
+  "name": "Mercor",
+  "slug": "mercor",
+  "ats": "ashby"
+ },
+ {
+  "name": "Mercury",
+  "slug": "mercury",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Mixpanel",
+  "slug": "mixpanel",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Modal",
+  "slug": "modal",
+  "ats": "ashby"
+ },
+ {
+  "name": "Mongodb",
+  "slug": "mongodb",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Neon",
+  "slug": "neon",
+  "ats": "ashby"
+ },
+ {
+  "name": "Newrelic",
+  "slug": "newrelic",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Notion",
+  "slug": "notion",
+  "ats": "ashby"
+ },
+ {
+  "name": "Nuro",
+  "slug": "nuro",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Okta",
+  "slug": "okta",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Openai",
+  "slug": "openai",
+  "ats": "ashby"
+ },
+ {
+  "name": "Oscar",
+  "slug": "oscar",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Oura",
+  "slug": "oura",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Outreach",
+  "slug": "outreach",
+  "ats": "lever"
+ },
+ {
+  "name": "Pagerduty",
+  "slug": "pagerduty",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Palantir",
+  "slug": "palantir",
+  "ats": "lever"
+ },
+ {
+  "name": "Paytm",
+  "slug": "paytm",
+  "ats": "lever"
+ },
+ {
+  "name": "Peloton",
+  "slug": "peloton",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Perplexity",
+  "slug": "perplexity",
+  "ats": "ashby"
+ },
+ {
+  "name": "Pinecone",
+  "slug": "pinecone",
+  "ats": "ashby"
+ },
+ {
+  "name": "Pinterest",
+  "slug": "pinterest",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Posthog",
+  "slug": "posthog",
+  "ats": "ashby"
+ },
+ {
+  "name": "Qualtrics",
+  "slug": "qualtrics",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Ramp",
+  "slug": "ramp",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Ramp",
+  "slug": "ramp",
+  "ats": "ashby"
+ },
+ {
+  "name": "Reddit",
+  "slug": "reddit",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Replit",
+  "slug": "replit",
+  "ats": "ashby"
+ },
+ {
+  "name": "Riotgames",
+  "slug": "riotgames",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Ripple",
+  "slug": "ripple",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Robinhood",
+  "slug": "robinhood",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Roblox",
+  "slug": "roblox",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Roku",
+  "slug": "roku",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Runway",
+  "slug": "runway",
+  "ats": "ashby"
+ },
+ {
+  "name": "Samsara",
+  "slug": "samsara",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Scaleai",
+  "slug": "scaleai",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Sentry",
+  "slug": "sentry",
+  "ats": "ashby"
+ },
+ {
+  "name": "ServiceNow",
+  "slug": "ServiceNow",
+  "ats": "smartrecruiters"
+ },
+ {
+  "name": "Sierra",
+  "slug": "sierra",
+  "ats": "ashby"
+ },
+ {
+  "name": "Snowflake",
+  "slug": "snowflake",
+  "ats": "ashby"
+ },
+ {
+  "name": "Sofi",
+  "slug": "sofi",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Spacex",
+  "slug": "spacex",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Squarespace",
+  "slug": "squarespace",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Stripe",
+  "slug": "stripe",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Sumologic",
+  "slug": "sumologic",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Supabase",
+  "slug": "supabase",
+  "ats": "ashby"
+ },
+ {
+  "name": "Temporal",
+  "slug": "temporal",
+  "ats": "ashby"
+ },
+ {
+  "name": "Toast",
+  "slug": "toast",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Twilio",
+  "slug": "twilio",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Vercel",
+  "slug": "vercel",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Waymo",
+  "slug": "waymo",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Wealthfront",
+  "slug": "wealthfront",
+  "ats": "lever"
+ },
+ {
+  "name": "Weaviate",
+  "slug": "weaviate",
+  "ats": "ashby"
+ },
+ {
+  "name": "Yext",
+  "slug": "yext",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Zapier",
+  "slug": "zapier",
+  "ats": "ashby"
+ },
+ {
+  "name": "Zeta",
+  "slug": "zeta",
+  "ats": "lever"
+ },
+ {
+  "name": "Zoominfo",
+  "slug": "zoominfo",
+  "ats": "greenhouse"
+ },
+ {
+  "name": "Zscaler",
+  "slug": "zscaler",
+  "ats": "greenhouse"
+ }
+]

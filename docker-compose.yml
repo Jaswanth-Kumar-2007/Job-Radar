@@ -1,0 +1,42 @@
+# Dev: `docker compose up -d db`  (only Postgres; run web/worker with npm).
+# Full stack: `docker compose --profile full up -d --build`
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jobradar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jobradar}
+      POSTGRES_DB: jobradar
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobradar"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: { context: ., dockerfile: Dockerfile.web }
+    profiles: ["full"]
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://jobradar:${POSTGRES_PASSWORD:-jobradar}@db:5432/jobradar
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-claude-haiku-5-5}
+    ports: ["3000:3000"]
+
+  worker:
+    build: { context: ., dockerfile: Dockerfile.worker }
+    profiles: ["full"]
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://jobradar:${POSTGRES_PASSWORD:-jobradar}@db:5432/jobradar
+      REFRESH_MINUTES: ${REFRESH_MINUTES:-60}
+      RETRY_MINUTES: ${RETRY_MINUTES:-5}
+      INGEST_CONCURRENCY: ${INGEST_CONCURRENCY:-30}
+
+volumes:
+  pgdata:

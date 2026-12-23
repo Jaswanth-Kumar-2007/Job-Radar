@@ -1,0 +1,33 @@
+
+> job-radar@0.1.0 try
+> tsx --env-file-if-exists=.env scripts/try.ts wipro infosys citadel twosigma deshaw
+
+05:13:18 companies synced: 1916 defined, 0 new
+05:14:04 ✗ Wipro (browser) [retry] page.goto: Timeout 45000ms exceeded.
+Call log:
+[2m  - navigating to "https://careers.wipro.com/search/?q=&locationsearch=&startrow=0", waiting until "domcontentloaded"[22m
+
+wipro FAILED 45.7s { n: 0, with_desc: 0, with_deadline: 0, sample: null }
+05:27:45 ✓ Infosys (browser) 25 jobs
+infosys OK 821.4s {
+  n: 25,
+  with_desc: 25,
+  with_deadline: 0,
+  sample: 'Architect- Semantics and Ontology - Atlanta, GA, Austin, TX, Dallas, TX USA - Careers | Infosys'
+}
+05:35:35 ✓ Citadel (browser) 10 jobs
+citadel OK 469.3s { n: 10, with_desc: 10, with_deadline: 0, sample: 'www.citadel.com' }
+05:36:29 ✓ Two Sigma (browser) 72 jobs
+twosigma OK 54.3s {
+  n: 72,
+  with_desc: 72,
+  with_deadline: 0,
+  sample: 'AI Research Scientist - Campus Full-Time - New York'
+}
+05:38:20 ✓ D. E. Shaw Group (browser) 60 jobs
+deshaw OK 111.2s {
+  n: 60,
+  with_desc: 60,
+  with_deadline: 0,
+  sample: 'Administrative Assistant (12-Month Assignment) (London)'
+}
