@@ -10,7 +10,7 @@ import { pool, setMeta } from "@/lib/db";
  *
  * Needs GITHUB_REPO ("owner/name") and GITHUB_DISPATCH_TOKEN (fine-grained token, Actions: read and write). Without them it does nothing.
  */
-const STALE_MIN = Number(process.env.KEEPALIVE_STALE_MINUTES ?? 95);
+const STALE_MIN = Number(process.env.KEEPALIVE_STALE_MINUTES ?? 90);
 const HOLD_MIN = 20;
 const WORKFLOW = "ingest.yml";
 

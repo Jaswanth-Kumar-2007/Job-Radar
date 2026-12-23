@@ -26,7 +26,7 @@
 ![Landing page](docs/screenshots/01-landing.png)
 
 ## Contents
-[Screenshots](#screenshots) · [Features](#features) · [Tech stack](#tech-stack) · [Project layout](#project-layout) · [Architecture](#architecture) · [Database layout and failover](#database-layout-and-failover) · [Job lifecycle and cleanup](#job-lifecycle-and-cleanup) · [Admin panel](#admin-panel) · [Run locally](#run-locally) · [Deploy](#deploy) · [Configuration](#configuration) · [Sources](#sources) · [API](#api-open-cors--no-key) · [Reliability](#how-it-stays-reliable)
+[Screenshots](#screenshots) · [Features](#features) · [Tech stack](#tech-stack) · [Project layout](#project-layout) · [Architecture](#architecture) · [Database layout and failover](#database-layout-and-failover) · [Job lifecycle and cleanup](#job-lifecycle-and-cleanup) · [Admin panel](#admin-panel) · [Keeping updates running](#how-updates-are-kept-running) · [Run locally](#run-locally) · [Deploy](#deploy) · [Configuration](#configuration) · [Sources](#sources) · [API](#api-open-cors--no-key) · [Reliability](#how-it-stays-reliable)
 
 ## Screenshots
 | | |
@@ -190,6 +190,43 @@ Because the very first scrape finds every job at once, all of those jobs reach t
 | **Companies** | Every tracked company with source, job count, state (healthy, retrying, quarantined, disabled) and last error. Filter by source or state, fetch one now, enable or disable. |
 | **Jobs** | Search any job by title or company, close, reopen or delete it. A deleted job is remembered so the scraper does not add it back. |
 
+## How updates are kept running
+Three layers, from first choice to last resort. Each one only acts if the one before it did not.
+
+```mermaid
+flowchart TD
+  A["1. GitHub Actions schedule<br/>Fetch jobs, every hour at :07"] -->|"run finished"| OK(["Fresh jobs"])
+  A -.->|"late, skipped or switched off<br/>(GitHub disables schedules after 60 idle days)"| K
+  V["2. Vercel Cron<br/>once a day, 03:17 UTC"] --> K
+  C["3. cron-job.org<br/>every hour"] --> K
+  K{"/api/cron/keepalive<br/>last finished run older than 90 min?"}
+  K -->|"no"| N(["Nothing to do"])
+  K -->|"a run is queued or running"| N
+  K -->|"yes"| D["Re-enable the workflow<br/>and start it through the GitHub API"]
+  D --> A
+```
+
+| Layer | Who | When | What it does |
+|---|---|---|---|
+| 1 (first choice) | **GitHub Actions** `ingest.yml` | every hour | scrapes, cleans up, sends notifications |
+| 2 | **Vercel Cron** (`vercel.json`) | once a day (free plan limit) | calls `/api/cron/keepalive` |
+| 3 | **cron-job.org** (free, external) | every hour | calls `/api/cron/keepalive` |
+
+`/api/cron/keepalive` is safe to call as often as you like. It does nothing if the scraper finished within the last 90 minutes (`KEEPALIVE_STALE_MINUTES`), if a run is already queued or in progress, or if it started one in the last 20 minutes. Otherwise it re-enables the workflow and starts it. It answers with JSON such as `{"action":"fresh","ageMinutes":35}`; the other actions are `dispatched`, `running`, `recent-dispatch`, `no-token` and `failed`.
+
+**Set up (once)**
+1. Vercel, Settings, Environment Variables: `GITHUB_REPO` = `owner/name`, and `GITHUB_DISPATCH_TOKEN` = a fine-grained GitHub token for this repo only with **Actions: Read and write**. Redeploy.
+2. Optional: set `CRON_SECRET` on Vercel (any long random string). The endpoint then rejects calls without `Authorization: Bearer <secret>`.
+3. Vercel Cron needs no setup: it is declared in `vercel.json` and appears under Settings, Cron Jobs after a production deploy.
+4. cron-job.org: create an account, then **Create cronjob**.
+   - URL: `https://<your-site>/api/cron/keepalive`
+   - Schedule: every 1 hour
+   - Request method: GET
+   - If you set `CRON_SECRET`: Advanced, Headers, add `Authorization` = `Bearer <secret>`
+   - Enable "Save responses" while testing, and run it once with **Test run**; you should see `"action":"fresh"` or `"dispatched"`.
+
+The admin page shows the last full scraper run and the last automatic restart. **Fetch data now** there starts a run immediately.
+
 ## Run locally
 ```bash
 docker compose up -d db          # Postgres
@@ -208,7 +245,7 @@ Production runs on Vercel (website), GitHub Actions (scraper), Supabase, Neon an
 | `ingest.yml` | hourly, or the admin's "Fetch data now" | scrape sources, close and delete old jobs, create notifications |
 | `sync-standby.yml` | daily | mirror recent jobs from Neon into TiDB |
 
-**Self-healing.** GitHub can start scheduled runs late, and it switches scheduled workflows off after 60 days without repository activity. The website watches for that: a daily Vercel Cron job (`/api/cron/keepalive`) and a once-per-visit ping (`/api/tick`) check when the scraper last finished. If it is overdue (about 95 minutes), they re-enable the workflow and start it through the GitHub API. Nothing happens when a run is fresh, queued or running. Needs `GITHUB_REPO` and `GITHUB_DISPATCH_TOKEN` on Vercel. Vercel's free plan allows cron only once a day, which is why visits are used as the extra trigger.
+**Self-healing:** see [How updates are kept running](#how-updates-are-kept-running).
 
 Docker alternative: `docker compose --profile full up -d --build` runs the database, web app and an always-on worker. `Dockerfile.web` and `Dockerfile.worker` work on any host with Postgres.
 

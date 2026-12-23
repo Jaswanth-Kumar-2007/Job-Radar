@@ -3,7 +3,6 @@ import Link from "next/link";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import UserProvider from "@/components/UserProvider";
-import Keepalive from "@/components/Keepalive";
 
 export const metadata = {
   metadataBase: new URL(siteUrl()),
@@ -18,7 +17,6 @@ export default function Root({ children }: { children: React.ReactNode }) {
     <html lang="en">
       <body>
         <UserProvider>
-          <Keepalive />
           <SiteHeader />
           <main className="wrap">{children}</main>
           <footer className="wrap foot muted small">

@@ -67,7 +67,8 @@ export default function AdminPanel() {
         <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
           <button className="btn primary" disabled={busy} onClick={() => fetchNow({ scope: "all" }, "Fetch all", "Fetch every source now? It can take up to an hour.")}>Fetch data now</button>
           <button className="btn" disabled={busy} onClick={() => fetchNow({ scope: "failing" }, "Retry failing")}>Retry failing only</button>
-          <span className="muted small">Last full scraper run: {ov.lastRun ? ago(ov.lastRun) : "never"}. {ov.canDispatch ? <>If it is overdue (over ~95 min) the website restarts it by itself{ov.autoStart ? `; last automatic restart ${ago(ov.autoStart)}` : ""}.</> : ""}</span>
+          <span className="muted small">Last full scraper run: {ov.lastRun ? ago(ov.lastRun) : "never"}.{ov.autoStart ? ` Last automatic restart ${ago(ov.autoStart)}.` : ""}</span>
+          <span className="muted small">Backups: GitHub starts the scraper every hour. If no run finished for about 90 minutes, the keep-alive link (Vercel daily cron, and cron-job.org every hour) starts it.</span>
           {!ov.canDispatch && <span className="muted small">Instant start is off: add GITHUB_REPO and GITHUB_DISPATCH_TOKEN on Vercel. Until then the hourly run does the fetching.</span>}
         </div>
         {msg && <p className="ok">{msg}</p>}
