@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import RunLoader from "@/components/RunLoader";
 import { ago } from "@/lib/format";
+import { UsersTab, CompaniesTab, JobsTab } from "@/components/AdminTables";
 
 type Src = { ats: string; sources: number; healthy: number; failing: number; jobs: number | null; last_success: string | null };
 type Prob = { key: string; name: string; ats: string; quarantined: boolean; consecutive_failures: number; last_error: string | null; last_success: string | null; next_attempt: string };
@@ -19,7 +20,7 @@ const mb = (b: number | null) => (b == null ? "n/a" : b > 1e9 ? `${(b / 1e9).toF
 const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "n/a");
 
 export default function AdminPanel() {
-  const [ov, setOv] = useState<Ov | null>(null), [err, setErr] = useState<string | null>(null), [msg, setMsg] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  const [ov, setOv] = useState<Ov | null>(null), [err, setErr] = useState<string | null>(null), [msg, setMsg] = useState<string | null>(null), [busy, setBusy] = useState(false), [tab, setTab] = useState<"overview" | "users" | "companies" | "jobs">("overview");
   const load = useCallback(() => fetch("/api/admin/overview", { cache: "no-store" }).then(async (r) => { if (!r.ok) throw new Error((await r.json()).error ?? "Failed"); return r.json(); }).then((j) => { setOv(j); setErr(null); }).catch((e) => setErr(e.message)), []);
   useEffect(() => { load(); const t = setInterval(load, 15_000); return () => clearInterval(t); }, [load]);
 
@@ -43,6 +44,14 @@ export default function AdminPanel() {
   return (
     <div className="admin">
       <h1>Admin</h1>
+      <div className="tabs" role="tablist" style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0 16px" }}>
+        {(["overview", "users", "companies", "jobs"] as const).map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} className={"btn" + (tab === t ? " primary" : "")} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>))}
+      </div>
+      {tab === "users" && <UsersTab />}
+      {tab === "companies" && <CompaniesTab />}
+      {tab === "jobs" && <JobsTab />}
+      {tab === "overview" && <>
       <div className="stats">
         <div className="stat"><b>{ov.worker.alive ? "Running" : "Idle"}</b><span>scraper · last run {ago(ov.worker.lastHeartbeat)}</span></div>
         <div className="stat"><b>{ov.summary.healthy} / {ov.summary.total}</b><span>sources healthy</span></div>
@@ -114,6 +123,7 @@ export default function AdminPanel() {
             <tr key={p.key}><td>{p.name}</td><td>{p.ats}</td><td>{p.quarantined ? "quarantined" : "retrying"}</td><td>{p.consecutive_failures}</td><td className="small">{p.last_error}</td>
               <td>{new Date(p.next_attempt) > new Date() ? `in ${Math.max(1, Math.round((+new Date(p.next_attempt) - Date.now()) / 60000))}m` : "due"}</td>
               <td><button className="btn" disabled={busy} onClick={() => fetchNow({ scope: "company", company: p.key }, p.name)}>Retry</button></td></tr>))}</tbody></table>)}
+    </>}
     </div>
   );
 }

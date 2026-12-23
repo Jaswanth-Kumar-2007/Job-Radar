@@ -330,7 +330,9 @@ export async function pump(stop: { stopped: boolean }, exitWhenIdle = false) {
       await sleep(dbBackoff); dbBackoff = Math.min(dbBackoff * 2, 60_000);
     }
   }
-  await Promise.allSettled([...inflight]); // graceful shutdown: let in-flight companies finish
+  // graceful shutdown: let in-flight companies finish, but not forever (slow Workday boards can take minutes).
+  // Anything abandoned here is re-queued by its 15-minute lease.
+  await Promise.race([Promise.allSettled([...inflight]), sleep(Number(process.env.DRAIN_SECONDS ?? 150) * 1000)]);
 }
 
 /** One-shot: force every enabled company due now and process until none are left. */

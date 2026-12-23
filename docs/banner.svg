@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-label="Job Radar">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f2a44"/><stop offset="1" stop-color="#3b2d7a"/></linearGradient></defs>
+  <rect width="1200" height="300" rx="28" fill="url(#g)"/>
+  <g transform="translate(900 150)" fill="none" stroke="#9ee6c4" stroke-width="2">
+    <circle r="40" opacity=".9"/><circle r="80" opacity=".6"/><circle r="120" opacity=".35"/><circle r="140" opacity=".15"/>
+    <path d="M0 0 L100 -90" stroke-width="3" stroke="#9ee6c4"/><circle cx="55" cy="-50" r="7" fill="#ffd166" stroke="none"/><circle cx="-60" cy="40" r="6" fill="#ff8fab" stroke="none"/><circle cx="25" cy="85" r="5" fill="#9ee6c4" stroke="none"/>
+  </g>
+  <text x="70" y="140" font-family="Segoe UI,Arial,sans-serif" font-size="82" font-weight="800" fill="#fff">Job Radar</text>
+  <text x="74" y="195" font-family="Segoe UI,Arial,sans-serif" font-size="30" fill="#cfd6ff">Every job. One radar.</text>
+  <text x="74" y="240" font-family="Segoe UI,Arial,sans-serif" font-size="20" fill="#9aa6d8">2,000 company career sites · real deadlines · open API</text>
+</svg>

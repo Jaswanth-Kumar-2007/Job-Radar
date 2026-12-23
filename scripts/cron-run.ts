@@ -16,3 +16,4 @@ await setMeta("last_cron_run", new Date().toISOString());
 await closeBrowser();
 await pool.end();
 console.log("cron pass complete");
+process.exit(0); // do not wait for abandoned in-flight requests

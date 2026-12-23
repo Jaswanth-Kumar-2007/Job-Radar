@@ -1,3 +1,24 @@
+<p align="center"><img src="docs/banner.svg" alt="Job Radar" width="100%"></p>
+
+<p align="center">
+  <a href="https://job-radar-lilac.vercel.app"><img src="https://img.shields.io/badge/Live-job--radar--lilac.vercel.app-3B2D7A?style=for-the-badge" alt="Live site"></a>
+  <img src="https://img.shields.io/badge/API-open%20%C2%B7%20no%20key-1F8A5B?style=for-the-badge" alt="Open API">
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-000000?logo=nextdotjs&logoColor=white" alt="Next.js">
+  <img src="https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB" alt="React">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/Neon-00E599?logo=neon&logoColor=black" alt="Neon">
+  <img src="https://img.shields.io/badge/Supabase-3ECF8E?logo=supabase&logoColor=white" alt="Supabase">
+  <img src="https://img.shields.io/badge/TiDB-DC150B?logo=pingcap&logoColor=white" alt="TiDB">
+  <img src="https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white" alt="Redis">
+  <img src="https://img.shields.io/badge/Playwright-2EAD33?logo=playwright&logoColor=white" alt="Playwright">
+  <img src="https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white" alt="GitHub Actions">
+  <img src="https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white" alt="Vercel">
+  <img src="https://img.shields.io/badge/Gemini-8E75B2?logo=googlegemini&logoColor=white" alt="Gemini">
+</p>
+
 # Job Radar
 
 **Every job. One radar.** Job Radar watches the career pages of about 2,000 companies (big tech, HFT and quant firms, hardware, Indian IT, startups) and refreshes them automatically every hour. It shows real closing deadlines and salaries only when the employer published them, links duplicates across sources, and exposes everything through an open API.
@@ -5,7 +26,7 @@
 ![Landing page](docs/screenshots/01-landing.png)
 
 ## Contents
-[Screenshots](#screenshots) · [Features](#features) · [Architecture](#architecture) · [Database layout and failover](#database-layout-and-failover) · [Job lifecycle and cleanup](#job-lifecycle-and-cleanup) · [Admin panel](#admin-panel) · [Run locally](#run-locally) · [Deploy](#deploy) · [Configuration](#configuration) · [Sources](#sources) · [API](#api-open-cors--no-key) · [Reliability](#how-it-stays-reliable)
+[Screenshots](#screenshots) · [Features](#features) · [Tech stack](#tech-stack) · [Project layout](#project-layout) · [Architecture](#architecture) · [Database layout and failover](#database-layout-and-failover) · [Job lifecycle and cleanup](#job-lifecycle-and-cleanup) · [Admin panel](#admin-panel) · [Run locally](#run-locally) · [Deploy](#deploy) · [Configuration](#configuration) · [Sources](#sources) · [API](#api-open-cors--no-key) · [Reliability](#how-it-stays-reliable)
 
 ## Screenshots
 | | |
@@ -31,8 +52,32 @@
 - **Recommendations** with a relevance score and the reasons for it, and **salary insights** by company, role and city.
 - **Skills and level** extracted for every job (about 230 skills; internship, entry, mid, senior, lead).
 - **Open API**, RSS for any search, and optional **AI** summary, resume fit, cover letter and Q&A (Google Gemini).
-- **Admin panel:** scraper health, one-click "Fetch data now", retention rules and forecast.
+- **Admin panel:** tabs for Overview (scraper health, "Fetch data now", retention rules and forecast), Users (search, make or remove admin, sign out, delete), Companies (state, fetch now, enable or disable) and Jobs (search, close, reopen, delete).
 - **Fast and resilient:** Redis cache, Frankfurt-region hosting, automatic database failover, a loading animation instead of spinners.
+
+## Tech stack
+| Layer | Technology |
+|---|---|
+| **Website and API** | Next.js 15 (App Router, standalone build), React 19, TypeScript, hosted on Vercel (region `fra1`) |
+| **Scraper** | Node.js with `tsx`, per-site adapters, Playwright (headless Chromium) for sites without an API, run hourly by GitHub Actions |
+| **Databases** | PostgreSQL through `pg`: Supabase (accounts), Neon (jobs), TiDB Cloud in Postgres mode (jobs standby), a second Supabase project (accounts standby) |
+| **Cache** | Upstash Redis over REST, with an in-memory first layer |
+| **Auth** | Own email and password accounts: scrypt hashes, random session tokens (only their SHA-256 is stored), HttpOnly cookies |
+| **AI (optional)** | Google Gemini over REST: job summary, resume fit, cover letter, Q&A |
+| **Realtime (optional)** | Neon Realtime for the live jobs stream |
+| **CI and hosting** | GitHub Actions (scraper, standby sync), Vercel (web), Docker files for self-hosting |
+
+## Project layout
+```
+src/app/           Next.js pages and API routes (/api/v1 is the open API, /api/admin is admin only)
+src/components/    UI: job cards, filters, dashboard, admin panel, loading animation
+src/lib/           database router and failover, auth, Redis, retention rules, queries, recommendations
+src/scraper/       adapters per career-site type, HTTP rate limiter, browser scraping, ingest and notifications
+scripts/           cron-run (hourly pass), migrate (database copy), make-admin, discover, db tools
+data/              curated companies, categories, descriptions, discovered boards
+docs/              banner and screenshots
+.github/workflows/ ingest.yml (hourly scrape), sync-standby.yml (daily copy to the standby)
+```
 
 ## Architecture
 ```mermaid
@@ -135,10 +180,15 @@ stateDiagram-v2
 Because the very first scrape finds every job at once, all of those jobs reach the age limit on the same day, so expect a large drop then. The admin panel shows this forecast ahead of time.
 
 ## Admin panel
-`/admin` is visible to users listed in `ADMIN_EMAILS` or promoted with `npm run make-admin -- you@example.com`.
-- **Fetch data now:** marks every source as due and starts the scraper workflow on GitHub immediately (needs `GITHUB_REPO` and `GITHUB_DISPATCH_TOKEN`; otherwise the hourly run picks it up). Also "retry failing only" and a per-source or per-company fetch.
-- **Data retention:** the rules above, counts of open and closed jobs, jobs with real deadlines, jobs closing this week, database size, a 30-day removal forecast, the result of the last cleanup, and a **Run cleanup now** button.
-- **Health:** worker status, healthy and failing sources, which database is serving, and a list of problems with the last error for each.
+`/admin` is visible to users listed in `ADMIN_EMAILS` or promoted with `npm run make-admin -- you@example.com password`. It has four tabs:
+
+| Tab | What you can do |
+|---|---|
+| **Overview** | Worker status, healthy and failing sources, which database is serving. **Fetch data now** marks every source as due and starts the scraper workflow on GitHub immediately (needs `GITHUB_REPO` and `GITHUB_DISPATCH_TOKEN`; otherwise the hourly run picks it up). Also "retry failing only", per-source fetch, and the problems list with the last error. |
+| **Overview, Data retention** | The rules above, open and closed counts, jobs with real deadlines, jobs closing this week, database size, a 30-day removal forecast, the last cleanup result and a **Run cleanup now** button. |
+| **Users** | Search accounts, see joined date, last login, saved, applied and followed counts. Make or remove admin, sign a user out everywhere, delete an account. |
+| **Companies** | Every tracked company with source, job count, state (healthy, retrying, quarantined, disabled) and last error. Filter by source or state, fetch one now, enable or disable. |
+| **Jobs** | Search any job by title or company, close, reopen or delete it. A deleted job is remembered so the scraper does not add it back. |
 
 ## Run locally
 ```bash

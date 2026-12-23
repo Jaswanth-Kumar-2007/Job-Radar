@@ -24,7 +24,8 @@ jobs:
           JOB_MAX_AGE_DAYS: "30"
           REFRESH_MINUTES: "60"
           RETRY_MINUTES: "5"
-          CRON_MAX_MINUTES: "45"
+          CRON_MAX_MINUTES: "38"      # stop starting new companies here
+          DRAIN_SECONDS: "150"        # then wait at most this long for running ones, so cleanup always runs
           MUSE_API_KEY: ${{ secrets.MUSE_API_KEY }}
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
