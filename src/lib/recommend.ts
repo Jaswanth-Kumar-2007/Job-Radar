@@ -30,7 +30,7 @@ export async function recommend(userId: number, limit = 20) {
   // candidate pool: broad OR of the user's signals, newest first
   const args: unknown[] = [], or: string[] = [];
   const add = (v: unknown) => `$${args.push(v)}`;
-  if (p.roles.length) or.push(`j.title ILIKE ANY(${add(p.roles.map((r: string) => `%${r.replace(/[%_\\]/g, "\\$&")}%`))})`);
+  if (p.roles.length) or.push(`(${p.roles.map((r: string) => `j.title ILIKE ${add(`%${r.replace(/[%_\\]/g, "\\$&")}%`)}`).join(" OR ")})`);
   const skillSet = [...new Set<string>([...p.skills, ...similar])];
   if (skillSet.length) or.push(`j.skills && ${add(skillSet)}::text[]`);
   const cos = [...new Set<string>([...p.companies, ...followed])];
@@ -40,7 +40,7 @@ export async function recommend(userId: number, limit = 20) {
   if (p.levels.length) w.push(`j.level = ANY(${add(p.levels)})`);
   if (p.employment.length) w.push(`j.employment_type = ANY(${add(p.employment)})`);
   if (p.remote_only) w.push("(j.remote OR j.work_mode = 'remote')");
-  if (p.locations.length) w.push(`j.location ILIKE ANY(${add(p.locations.map((l: string) => `%${l.replace(/[%_\\]/g, "\\$&")}%`))})`);
+  if (p.locations.length) w.push(`(${p.locations.map((l: string) => `j.location ILIKE ${add(`%${l.replace(/[%_\\]/g, "\\$&")}%`)}`).join(" OR ")})`);
   const { rows } = await pool.query(
     `SELECT j.id,j.title,j.company,j.company_key,j.location,j.remote,j.url,j.source,j.posted_at,j.deadline,j.deadline_origin,j.first_seen,j.last_seen,j.status,j.skills,j.level,
             j.updated_at,j.employment_type,j.work_mode,j.salary_min,j.salary_max,j.salary_currency,j.salary_period, c.categories, c.website

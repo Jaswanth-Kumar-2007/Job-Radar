@@ -40,6 +40,12 @@ export async function syncCompanies() {
   const catOf = new Map<string, Set<string>>();
   for (const [cat, slugs] of Object.entries(cats)) for (const s of slugs) { const k = s.toLowerCase(); (catOf.get(k) ?? catOf.set(k, new Set()).get(k)!).add(cat); }
 
+  // Skip when nothing changed since the last sync (an hourly run would otherwise do ~2000 sequential upserts over the network).
+  // The fingerprint covers the definition files and which env-gated sources are currently enabled.
+  const sig = createHash("sha1").update(JSON.stringify([defs, cats, descs, defs.map((d) => !!(d.requiresEnv && process.env[d.requiresEnv]))])).digest("hex");
+  const prev = (await pool.query(`SELECT v FROM meta WHERE k='companies_sync_sig'`)).rows[0]?.v;
+  if (prev === sig && !process.env.FORCE_COMPANY_SYNC) { log(`companies unchanged (${defs.length} defined), sync skipped`); return; }
+
   const have = new Map<string, string>(); // "ats:slug" -> key
   const taken = new Set<string>();
   for (const r of (await pool.query("SELECT key, ats, slug FROM companies")).rows) { have.set(`${r.ats}:${r.slug}`, r.key); taken.add(r.key); }
@@ -60,6 +66,7 @@ export async function syncCompanies() {
          description_source=CASE WHEN EXCLUDED.description IS NOT NULL THEN 'curated' ELSE companies.description_source END`,
       [key, name, slug, ats, [...merged], config, website ?? null, desc, desc ? "curated" : null, !(config.requiresEnv && !process.env[config.requiresEnv])]);
   }
+  await setMeta("companies_sync_sig", sig);
   log(`companies synced: ${defs.length} defined, ${added} new`);
 }
 

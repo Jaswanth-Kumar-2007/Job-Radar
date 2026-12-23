@@ -1,15 +1,20 @@
 name: Sync standby database
-# Copies job data from the main jobs database into the Neon (Frankfurt) standby that the site reads from if the main one is down.
-# Runs from GitHub because some home networks cannot resolve neon.tech. Needs repo secrets: JOBS_DATABASE_URL (or DATABASE_URL if you
-# have a single database) and NEON_FALLBACK_URL.
+# Mirrors the jobs database (Neon, Frankfurt) into the TiDB standby that the site reads from if Neon is down.
+# Repository secrets needed: JOBS_DATABASE_URL (primary jobs DB) and TIDB_FALLBACK_URL (the standby).
+# Run it manually once with "full" to create the tables and copy everything; the daily run only copies what changed.
 on:
   schedule: [{ cron: "40 3 * * *" }]   # daily
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Full copy (first run)"
+        type: boolean
+        default: false
 concurrency: { group: sync-standby, cancel-in-progress: false }
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,10 +23,11 @@ jobs:
       - name: Create tables on the standby
         run: npx tsx scripts/init-db.ts
         env:
-          DATABASE_URL: ${{ secrets.NEON_FALLBACK_URL }}
-          JOBS_DATABASE_URL: ${{ secrets.NEON_FALLBACK_URL }}
+          DATABASE_URL: ${{ secrets.TIDB_FALLBACK_URL }}
+          JOBS_DATABASE_URL: ${{ secrets.TIDB_FALLBACK_URL }}
       - name: Copy jobs
         run: node scripts/migrate.mjs SRC DST 1200
         env:
-          SRC: ${{ secrets.JOBS_DATABASE_URL || secrets.DATABASE_URL }}
-          DST: ${{ secrets.NEON_FALLBACK_URL }}
+          SRC: ${{ secrets.JOBS_DATABASE_URL }}
+          DST: ${{ secrets.TIDB_FALLBACK_URL }}
+          MIGRATE_SINCE_HOURS: ${{ inputs.full && '0' || '30' }}

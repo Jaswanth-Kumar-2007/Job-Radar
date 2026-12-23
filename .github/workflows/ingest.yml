@@ -1,4 +1,6 @@
 name: Fetch jobs
+# Hourly scrape of the company career sites. Writes to the jobs database (JOBS_DATABASE_URL) and reads/writes accounts only
+# for notifications (DATABASE_URL). If you use one database for everything, leave JOBS_DATABASE_URL unset.
 on:
   schedule: [{ cron: "7 * * * *" }]   # hourly
   workflow_dispatch: {}                # manual "Run workflow" button
@@ -16,6 +18,7 @@ jobs:
       - run: npx tsx scripts/cron-run.ts
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JOBS_DATABASE_URL: ${{ secrets.JOBS_DATABASE_URL }}
           INGEST_CONCURRENCY: "8"
           DESC_MAX: "1200"
           REFRESH_MINUTES: "60"

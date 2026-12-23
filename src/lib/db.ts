@@ -7,7 +7,7 @@ function make(url: string, max = Number(process.env.DB_POOL_MAX ?? 10)) {
     connectionString: url.replace(/([?&])(sslmode|channel_binding|pgbouncer)=[^&]*&?/g, "$1").replace(/[?&]$/, ""),
     ssl: hosted ? { rejectUnauthorized: false } : undefined,
     max, // serverless hosts: set DB_POOL_MAX=3 and use the provider's pooled connection string
-    connectionTimeoutMillis: 5_000,
+    connectionTimeoutMillis: Number(process.env.DB_CONNECT_TIMEOUT_MS ?? 8_000), // remote databases need a few seconds for the first TLS connection
     idleTimeoutMillis: 30_000,
     statement_timeout: 20_000,
   });

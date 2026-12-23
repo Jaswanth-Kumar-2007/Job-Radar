@@ -1,5 +1,37 @@
 # Job Radar: storage architecture and deployment
 
+## 0. Production layout (current)
+
+| Piece | Service | Why |
+|---|---|---|
+| Website + API | Vercel, region `fra1` (see `vercel.json`) | same city as the databases |
+| Accounts, sessions, saved jobs, follows, preferences, notifications | **Supabase, Frankfurt** (`DATABASE_URL`) | small, needs fast logins |
+| Jobs, companies, scraper state | **Neon, Frankfurt** (`JOBS_DATABASE_URL`) | real Postgres; the feed query is 0.4 s here vs 3 s on TiDB |
+| Jobs standby | **TiDB Cloud, Postgres mode** (`JOBS_FALLBACK_URLS`) | large free storage; only read if Neon is down |
+| Accounts standby | second Supabase project (`DATABASE_FALLBACK_URLS`) | empty copy: keeps pages answering if the main one is down |
+| Shared cache | Upstash Redis, Frankfurt (`UPSTASH_REDIS_REST_URL/TOKEN`) | public lists, sessions, `/api/me` |
+| Scraper | GitHub Actions, hourly (`.github/workflows/ingest.yml`) | free; Chromium for the browser-based sources |
+| Standby sync | GitHub Actions, daily (`sync-standby.yml`) | mirrors recent changes Neon -> TiDB |
+
+Failover is automatic and per database: after a connection failure the site answers reads from the standby for 30 s, then tries the primary again. `/api/health` shows `dbMode`.
+
+### Secrets and variables
+- **Vercel** (import `.env.vercel`): `DATABASE_URL`, `DATABASE_FALLBACK_URLS`, `JOBS_DATABASE_URL`, `JOBS_FALLBACK_URLS`, `DB_POOL_MAX=3`, `SITE_URL`, `ADMIN_EMAILS`, `GEMINI_API_KEY`, `AI_MODEL`, `DESC_MAX=1200`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`.
+- **GitHub repository secrets**: `DATABASE_URL`, `JOBS_DATABASE_URL`, `TIDB_FALLBACK_URL` (optional: `MUSE_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `JOOBLE_API_KEY`).
+- Never commit `.env*` (all ignored except `.env.example`).
+
+### First-time setup
+1. Create the tables: `npm run db:init` with `DATABASE_URL` and `JOBS_DATABASE_URL` set (creates user tables on one, job tables on the other).
+2. Fill the jobs database: Actions > Fetch jobs > Run workflow (first runs cover thousands of sources over a few hours), or copy from a local database: `node --env-file=.env scripts/migrate.mjs DB_LOCAL DB_NEON_FRA 1200`.
+3. Fill the standby: Actions > Sync standby database > Run workflow with "Full copy" ticked.
+4. Make yourself admin: add your email to `ADMIN_EMAILS` or `npm run make-admin -- you@example.com`.
+
+### Limits to watch
+Free tiers: check storage monthly (Supabase accounts DB is tiny; the Neon jobs DB is about 0.3 GB and grows with the scraper). `DESC_MAX` caps stored description text; closed jobs are purged after 30 days.
+
+---
+
+
 ## 1. What actually uses storage (measured on the local database)
 
 | Consumer | Size | Notes |
