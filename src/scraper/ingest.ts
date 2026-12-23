@@ -11,7 +11,7 @@ import { HttpError, RateLimitError, isOffline, sleep } from "./http";
 import { AGGREGATORS, type Ats, type CompanyDef, type CompanyRow, type RawJob } from "./types";
 
 // ---- schedule policy ----------------------------------------------------------
-export const REFRESH_MIN = Number(process.env.REFRESH_MINUTES ?? 60);      // healthy companies: every hour
+export const REFRESH_MIN = Number(process.env.REFRESH_MINUTES ?? 60);      // healthy companies: due again after this many minutes
 export const FAST_RETRY_MIN = Number(process.env.RETRY_MINUTES ?? 5);        // first failures: retry in 5 min
 const FAST_RETRIES = 3;                                                      // then exponential backoff...
 const MAX_BACKOFF_MIN = 24 * 60;                                             // ...capped at a day
@@ -327,10 +327,10 @@ const running = new Set<string>();
  */
 export async function pump(stop: { stopped: boolean }, exitWhenIdle = false) {
   const inflight = new Set<Promise<unknown>>();
-  let dbBackoff = 2000, lastMaint = 0, lastProgress = Date.now();
+  let dbBackoff = 2000, lastMaint = 0, lastProgress = Date.now(), lastBeat = 0;
   while (!stop.stopped) {
     try {
-      await setMeta("worker_heartbeat", new Date().toISOString());
+      if (Date.now() - lastBeat > 60_000) { lastBeat = Date.now(); await setMeta("worker_heartbeat", new Date().toISOString()); } // once a minute is plenty
       if (process.env.RUN_MAINTENANCE !== "0" && Date.now() - lastMaint > 5 * 60_000) { await maintenance(); lastMaint = Date.now(); }
       let claimed = 0;
       const room = MAX_INFLIGHT - inflight.size;

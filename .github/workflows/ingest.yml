@@ -1,5 +1,7 @@
 name: Fetch jobs
-# Hourly scrape of the company career sites, split over three parallel jobs. Each job runs on its own machine with its own IP address,
+# Scrape of the company career sites every 4 hours (00, 04, 08, 12, 16, 20 UTC), split over three parallel jobs.
+# Why not hourly: the free Neon database gets a monthly allowance of compute hours and stays awake while a run is going.
+# Six short runs a day use roughly a quarter of it; hourly runs would use it all up before the month ends. Each job runs on its own machine with its own IP address,
 # which spreads the load and keeps Workday (it limits per IP) from throttling everything:
 #   main      = every source except Workday, plus the company sync, cleanup, notifications and the "last run" stamp
 #   workday-0 = half of the Workday companies   (SHARD 0/2)
@@ -8,7 +10,7 @@ name: Fetch jobs
 # Writes to the jobs database (JOBS_DATABASE_URL) and reads/writes accounts only for notifications (DATABASE_URL).
 # If you use one database for everything, leave JOBS_DATABASE_URL unset.
 on:
-  schedule: [{ cron: "7 * * * *" }]   # hourly
+  schedule: [{ cron: "7 */4 * * *" }]   # every 4 hours
   workflow_dispatch: {}                # manual "Run workflow" button
 concurrency: { group: ingest, cancel-in-progress: false }
 jobs:
@@ -42,9 +44,9 @@ jobs:
           INGEST_CONCURRENCY: ${{ matrix.conc }}
           DESC_MAX: "1200"
           JOB_MAX_AGE_DAYS: "30"
-          REFRESH_MINUTES: "60"
-          RETRY_MINUTES: "5"
-          CRON_MAX_MINUTES: "38"      # stop starting new companies here
+          REFRESH_MINUTES: "200"       # due again at the next run
+          RETRY_MINUTES: "30"        # failed ones wait for the next run instead of keeping the database awake
+          CRON_MAX_MINUTES: "30"      # stop starting new companies here
           DRAIN_SECONDS: "150"        # then wait at most this long for running ones, so cleanup always runs
           MUSE_API_KEY: ${{ secrets.MUSE_API_KEY }}
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}

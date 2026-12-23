@@ -13,7 +13,7 @@ type Ret = {
   age: { due_now: number; next_7d: number; next_8_14d: number; next_15_30d: number } | null;
   tombstones: number | null; jobsDatabaseBytes: number | null; lastCleanup: Last | null;
 };
-type Ov = { worker: { alive: boolean; lastHeartbeat: string | null }; summary: { total: number; healthy: number; retrying: number; quarantined: number; pending: number }; problems: Prob[]; sources: Src[]; dueNow: number; users: number; db: { using: string; users?: string; jobs?: string; split?: boolean; lastError: string | null }; retention: Ret; canDispatch: boolean; lastRun: string | null; autoStart: string | null };
+type Ov = { worker: { alive: boolean; lastHeartbeat: string | null }; summary: { total: number; healthy: number; retrying: number; quarantined: number; pending: number }; problems: Prob[]; sources: Src[]; dueNow: number; users: number; db: { using: string; users?: string; jobs?: string; split?: boolean; lastError: string | null }; retention: Ret; canDispatch: boolean; lastRun: string | null };
 
 const n = (x: number | null | undefined) => (x ?? 0).toLocaleString();
 const mb = (b: number | null) => (b == null ? "n/a" : b > 1e9 ? `${(b / 1e9).toFixed(2)} GB` : `${Math.round(b / 1e6)} MB`);
@@ -34,8 +34,8 @@ export default function AdminPanel() {
   }
   const fetchNow = (body: object, label: string, confirmText?: string) => post("/api/admin/reload", body, (j) =>
     `${label}: ${j.queued} source(s) marked due. ` + (j.dispatched === true ? "The scraper workflow was started on GitHub just now; results appear within a few minutes."
-      : j.dispatched === false ? "GitHub did not accept the start request (check GITHUB_DISPATCH_TOKEN); the next hourly run will pick them up."
-      : "The next hourly scraper run will pick them up (set GITHUB_REPO and GITHUB_DISPATCH_TOKEN to start it instantly)."), confirmText);
+      : j.dispatched === false ? "GitHub did not accept the start request (check GITHUB_DISPATCH_TOKEN); the next scheduled run will pick them up."
+      : "The next scheduled scraper run (every 4 hours) will pick them up (set GITHUB_REPO and GITHUB_DISPATCH_TOKEN to start it instantly)."), confirmText);
   const cleanNow = () => post("/api/admin/cleanup", {}, (j) => { const r = j.result as Last; return `Cleanup done: ${r.closedByDeadline + r.closedStale} closed, ${r.deletedClosed} closed jobs deleted, ${r.deletedByAge} deleted for age, ${r.forgotten} old removals forgotten.`; });
 
   if (err) return <div className="banner warn">{err}</div>;
@@ -67,8 +67,8 @@ export default function AdminPanel() {
         <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
           <button className="btn primary" disabled={busy} onClick={() => fetchNow({ scope: "all" }, "Fetch all", "Fetch every source now? It can take up to an hour.")}>Fetch data now</button>
           <button className="btn" disabled={busy} onClick={() => fetchNow({ scope: "failing" }, "Retry failing")}>Retry failing only</button>
-          <span className="muted small">Last full scraper run: {ov.lastRun ? ago(ov.lastRun) : "never"}.{ov.autoStart ? ` Last automatic restart ${ago(ov.autoStart)}.` : ""}</span>
-          <span className="muted small">Backups: GitHub starts the scraper every hour. If no run finished for about 90 minutes, the keep-alive link (Vercel daily cron, and cron-job.org every hour) starts it.</span>
+          <span className="muted small">Last full scraper run: {ov.lastRun ? ago(ov.lastRun) : "never"}.</span>
+          <span className="muted small">Backups: GitHub starts the scraper every 4 hours. If no run succeeded for about 5 hours, the keep-alive link (Vercel daily cron, and cron-job.org every hour) starts it.</span>
           {!ov.canDispatch && <span className="muted small">Instant start is off: add GITHUB_REPO and GITHUB_DISPATCH_TOKEN on Vercel. Until then the hourly run does the fetching.</span>}
         </div>
         {msg && <p className="ok">{msg}</p>}

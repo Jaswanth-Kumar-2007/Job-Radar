@@ -55,7 +55,7 @@ export default function Dashboard() {
           <div className="row between"><h2>Recommended for you</h2><Link href="/alerts">Edit preferences</Link></div>
           {rec === null && <div className="skeleton" style={{ height: 120 }} />}
           {rec?.needsPreferences && <p className="muted">Tell us your roles, skills or companies and we’ll rank jobs for you with an explanation for each match. <Link href="/alerts">Set preferences →</Link></p>}
-          {rec && !rec.needsPreferences && !rec.data.length && <p className="muted">No matches right now — new jobs are checked every hour.</p>}
+          {rec && !rec.needsPreferences && !rec.data.length && <p className="muted">No matches right now — new jobs are checked every few hours.</p>}
           <div className="cards dcards">{rec?.data.map((j) => <JobCard key={j.id} j={j as never} />)}</div>
         </section>
       )}
@@ -79,7 +79,7 @@ export default function Dashboard() {
         <section className="card"><h2>Hiring trend</h2><Trend data={d.trends.newJobsPerDay} /><p className="muted small">{d.trends.note}</p></section>
         <section className="card"><h2>Trending companies</h2><p className="muted small">Most new postings in the last 7 days</p>
           <ol className="trendlist">{d.trendingCompanies.map((c) => <li key={c.key}><Logo name={c.name} src={logoUrl(c.website)} size={28} /><Link href={`/companies/${c.key}`} className="grow">{c.name}</Link><span className="muted small">{c.newJobs} new · {c.openJobs} open</span></li>)}</ol>
-          {!d.trendingCompanies.length && <p className="muted small">Trends appear after a few hourly refreshes.</p>}</section>
+          {!d.trendingCompanies.length && <p className="muted small">Trends appear after a few refreshes.</p>}</section>
       </div>
     </div>
   );

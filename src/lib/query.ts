@@ -173,8 +173,8 @@ export async function getStatus() {
   const at = (k: string) => { const r = hb.rows.find((x) => x.k === k); return r ? new Date(r.updated_at) : null; };
   const live = at("worker_heartbeat"), cron = at("last_cron_run");
   const beat = [live, cron].filter(Boolean).sort((a, b) => +b! - +a!)[0] ?? null;
-  // alive = a continuous worker beat in the last 3 min, OR a scheduled (hourly) run completed within 90 min
-  const alive = (!!live && Date.now() - +live < 3 * 60_000) || (!!cron && Date.now() - +cron < 90 * 60_000);
+  // alive = a continuous worker beat in the last 3 min, OR a scheduled run (every 4 hours) completed within 5.5 h
+  const alive = (!!live && Date.now() - +live < 3 * 60_000) || (!!cron && Date.now() - +cron < 330 * 60_000);
   return { summary: sum.rows[0], problems: bad.rows, worker: { lastHeartbeat: beat, alive } };
 }
 

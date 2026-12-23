@@ -21,12 +21,12 @@
 
 # Job Radar
 
-**Every job. One radar.** Job Radar watches the career pages of about 2,000 companies (big tech, HFT and quant firms, hardware, Indian IT, startups) and refreshes them automatically every hour. It shows real closing deadlines and salaries only when the employer published them, links duplicates across sources, and exposes everything through an open API.
+**Every job. One radar.** Job Radar watches the career pages of about 2,000 companies (big tech, HFT and quant firms, hardware, Indian IT, startups) and refreshes them automatically every 4 hours. It shows real closing deadlines and salaries only when the employer published them, links duplicates across sources, and exposes everything through an open API.
 
 ![Landing page](docs/screenshots/01-landing.png)
 
 ## Contents
-[Screenshots](#screenshots) · [Features](#features) · [Tech stack](#tech-stack) · [Project layout](#project-layout) · [Architecture](#architecture) · [Database layout and failover](#database-layout-and-failover) · [Job lifecycle and cleanup](#job-lifecycle-and-cleanup) · [Admin panel](#admin-panel) · [Keeping updates running](#how-updates-are-kept-running) · [Run locally](#run-locally) · [Deploy](#deploy) · [Configuration](#configuration) · [Sources](#sources) · [API](#api-open-cors--no-key) · [Reliability](#how-it-stays-reliable)
+[Screenshots](#screenshots) · [Features](#features) · [Tech stack](#tech-stack) · [Project layout](#project-layout) · [Architecture](#architecture) · [Database layout and failover](#database-layout-and-failover) · [Job lifecycle and cleanup](#job-lifecycle-and-cleanup) · [Admin panel](#admin-panel) · [Keeping updates running](#how-updates-are-kept-running) · [Free-tier budget](#free-tier-budget) · [Run locally](#run-locally) · [Deploy](#deploy) · [Configuration](#configuration) · [Sources](#sources) · [API](#api-open-cors--no-key) · [Reliability](#how-it-stays-reliable)
 
 ## Screenshots
 | | |
@@ -43,7 +43,7 @@
 *While data loads, a runner sprints to a company building.*
 
 ## Features
-- **Fresh, official data:** career-page APIs (Greenhouse, Lever, Ashby, SmartRecruiters, Workday, Eightfold, Amazon, ...), headless-browser scraping for sites with no API (Google, Meta, Apple, Microsoft, NVIDIA, ...), plus aggregator APIs. Refreshed hourly; failures retry after 5 minutes.
+- **Fresh, official data:** career-page APIs (Greenhouse, Lever, Ashby, SmartRecruiters, Workday, Eightfold, Amazon, ...), headless-browser scraping for sites with no API (Google, Meta, Apple, Microsoft, NVIDIA, ...), plus aggregator APIs. Refreshed every 4 hours (six runs a day, sized for free-tier limits); failures retry at the next run.
 - **Filters** (multi-select, combinable): company, category, domain (AI/ML, hardware, quant, data, DevOps, security), region (India or international), work style, job type, level, skills, disclosed salary, posted or closing date, source.
 - **Discovery tabs:** new on Radar, posted 24h / 7d, recently updated, internships, closing soon. Both the posting date and the date Job Radar discovered a job are tracked. The default feed rotates between companies so one big batch cannot fill the page.
 - **Real deadlines and salaries only:** shown when the source publishes them. Nothing is estimated.
@@ -59,7 +59,7 @@
 | Layer | Technology |
 |---|---|
 | **Website and API** | Next.js 15 (App Router, standalone build), React 19, TypeScript, hosted on Vercel (region `fra1`) |
-| **Scraper** | Node.js with `tsx`, per-site adapters, Playwright (headless Chromium) for sites without an API, run hourly by GitHub Actions |
+| **Scraper** | Node.js with `tsx`, per-site adapters, Playwright (headless Chromium) for sites without an API, run every 4 hours by GitHub Actions |
 | **Databases** | PostgreSQL through `pg`: Supabase (accounts), Neon (jobs), TiDB Cloud in Postgres mode (jobs standby), a second Supabase project (accounts standby) |
 | **Cache** | Upstash Redis over REST, with an in-memory first layer |
 | **Auth** | Own email and password accounts: scrypt hashes, random session tokens (only their SHA-256 is stored), HttpOnly cookies |
@@ -73,10 +73,10 @@ src/app/           Next.js pages and API routes (/api/v1 is the open API, /api/a
 src/components/    UI: job cards, filters, dashboard, admin panel, loading animation
 src/lib/           database router and failover, auth, Redis, retention rules, queries, recommendations
 src/scraper/       adapters per career-site type, HTTP rate limiter, browser scraping, ingest and notifications
-scripts/           cron-run (hourly pass), migrate (database copy), make-admin, discover, db tools
+scripts/           cron-run (one scheduled pass), migrate (database copy), make-admin, discover, db tools
 data/              curated companies, categories, descriptions, discovered boards
 docs/              banner and screenshots
-.github/workflows/ ingest.yml (hourly scrape), sync-standby.yml (daily copy to the standby)
+.github/workflows/ ingest.yml (scrape every 4 hours), sync-standby.yml (daily copy to the standby)
 ```
 
 ## Architecture
@@ -88,7 +88,7 @@ flowchart LR
     AGG["Aggregator APIs<br/>(Remotive, Arbeitnow ...)"]
   end
 
-  GH["GitHub Actions<br/>hourly scraper"]
+  GH["GitHub Actions<br/>scraper, every 4 hours"]
   ATS --> GH
   BR --> GH
   AGG --> GH
@@ -195,11 +195,11 @@ Three layers, from first choice to last resort. Each one only acts if the one be
 
 ```mermaid
 flowchart TD
-  A["1. GitHub Actions schedule<br/>Fetch jobs, every hour at :07"] -->|"run finished"| OK(["Fresh jobs"])
+  A["1. GitHub Actions schedule<br/>Fetch jobs, every 4 hours (00, 04, 08, 12, 16, 20 UTC)"] -->|"run finished"| OK(["Fresh jobs"])
   A -.->|"late, skipped or switched off<br/>(GitHub disables schedules after 60 idle days)"| K
   V["2. Vercel Cron<br/>once a day, 03:17 UTC"] --> K
   C["3. cron-job.org<br/>every hour"] --> K
-  K{"/api/cron/keepalive<br/>last finished run older than 90 min?"}
+  K{"/api/cron/keepalive<br/>no successful run for 5 hours?"}
   K -->|"no"| N(["Nothing to do"])
   K -->|"a run is queued or running"| N
   K -->|"yes"| D["Re-enable the workflow<br/>and start it through the GitHub API"]
@@ -208,11 +208,11 @@ flowchart TD
 
 | Layer | Who | When | What it does |
 |---|---|---|---|
-| 1 (first choice) | **GitHub Actions** `ingest.yml` | every hour | scrapes, cleans up, sends notifications |
+| 1 (first choice) | **GitHub Actions** `ingest.yml` | every 4 hours | scrapes, cleans up, sends notifications |
 | 2 | **Vercel Cron** (`vercel.json`) | once a day (free plan limit) | calls `/api/cron/keepalive` |
 | 3 | **cron-job.org** (free, external) | every hour | calls `/api/cron/keepalive` |
 
-`/api/cron/keepalive` is safe to call as often as you like. It does nothing if the scraper finished within the last 90 minutes (`KEEPALIVE_STALE_MINUTES`), if a run is already queued or in progress, or if it started one in the last 20 minutes. Otherwise it re-enables the workflow and starts it. It answers with JSON such as `{"action":"fresh","ageMinutes":35}`; the other actions are `dispatched`, `running`, `recent-dispatch`, `no-token` and `failed`.
+`/api/cron/keepalive` is safe to call as often as you like. It does nothing if a run succeeded within the last 5 hours (`KEEPALIVE_STALE_MINUTES`, read from GitHub's own run history, so the ping never wakes the jobs database), if a run is already queued or in progress, or if it started one in the last 20 minutes. Otherwise it re-enables the workflow and starts it. It answers with JSON such as `{"action":"fresh","ageMinutes":35}`; the other actions are `dispatched`, `running`, `recent-dispatch`, `no-token` and `failed`.
 
 **Set up (once)**
 1. Vercel, Settings, Environment Variables: `GITHUB_REPO` = `owner/name`, and `GITHUB_DISPATCH_TOKEN` = a fine-grained GitHub token for this repo only with **Actions: Read and write**. Redeploy.
@@ -227,12 +227,26 @@ flowchart TD
 
 The admin page shows the last full scraper run and the last automatic restart. **Fetch data now** there starts a run immediately.
 
+## Free-tier budget
+The monthly allowances of free plans decide the schedule. The scraper runs **every 4 hours** (six runs a day), not hourly.
+
+| Service | Free allowance (check the plan page, it changes) | How the project stays inside it |
+|---|---|---|
+| **Neon** (jobs database) | 100 compute hours a month, 1 GB storage; the compute sleeps after 5 idle minutes | Hourly runs keep it awake about 70 percent of the month. Six runs of about 30 minutes keep it awake about 15 percent. The keep-alive ping reads GitHub, not Neon, and the daily standby copy runs during a scrape when Neon is awake anyway. |
+| **Supabase** (accounts) | 500 MB; projects pause after about a week without activity | The keep-alive ping runs `SELECT 1` on both accounts databases, so neither pauses. |
+| **Upstash Redis** | 500,000 commands a month | Everything works without it; when it is full the site just queries the database more. |
+| **GitHub Actions** | unlimited minutes for public repositories | Three parallel jobs per run. Keep the repository public. |
+| **Vercel Hobby** | cron once a day, non-commercial use | The keep-alive is also called by cron-job.org. |
+| **TiDB** (jobs standby) | monthly request units | one incremental copy a day |
+
+To see how much of the Neon allowance a month used, open Neon, Billing, Usage. If you are well under after a week, you can add runs (for example every 3 hours: `7 */3 * * *` in `ingest.yml`, and `KEEPALIVE_STALE_MINUTES=240`).
+
 ## Run locally
 ```bash
 docker compose up -d db          # Postgres
 npm install && npx playwright install chromium
 npm run db:init                  # create tables
-npm run worker                   # background scraper: hourly refresh, 5-minute retry
+npm run worker                   # background scraper: refreshes every hour, retries failures after 5 minutes
 npm run dev                      # website and API on http://localhost:3000
 ```
 `npm run ingest` does one full pass and exits. `npm run try -- google` debugs one company. `npm run make-admin -- you@example.com password` creates an admin. Optional AI: set `GEMINI_API_KEY` in `.env`.
@@ -242,7 +256,7 @@ Production runs on Vercel (website), GitHub Actions (scraper), Supabase, Neon an
 
 | Workflow | Schedule | Purpose |
 |---|---|---|
-| `ingest.yml` | hourly, or the admin's "Fetch data now" | scrape sources, close and delete old jobs, create notifications; runs as 3 parallel jobs (below) |
+| `ingest.yml` | every 4 hours, or the admin's "Fetch data now" | scrape sources, close and delete old jobs, create notifications; runs as 3 parallel jobs (below) |
 
 **Parallel scraping.** One run is split over three GitHub jobs, each on its own machine and IP address: **main** (every source except Workday, plus company sync, cleanup, notifications and the "last run" stamp), **workday-0** and **workday-1** (half of the Workday companies each). Workday limits requests per IP, so spreading them over two IPs and pacing them through one shared gate (`WORKDAY_GAP_MS`) cuts the HTTP 429 errors and finishes sooner. Jobs claim companies through database leases, so none is fetched twice. The work split is set with `ONLY_ATS`, `SKIP_ATS` and `SHARD` (for example `0/2`) in `scripts/cron-run.ts`'s environment; with none of them set, one process does everything, as before.
 | `sync-standby.yml` | daily | mirror recent jobs from Neon into TiDB |
@@ -268,7 +282,7 @@ Copy `.env.example`. The important settings:
 ## How it stays reliable
 | Situation | Behaviour |
 |---|---|
-| Healthy company | refreshed every 60 minutes (`REFRESH_MINUTES`) |
+| Healthy company | refreshed at every scheduled run (`REFRESH_MINUTES`; 60 for the local worker, 200 on GitHub) |
 | Fetch fails | retried after 5 minutes (3 times), then exponential backoff up to 24 hours |
 | 10 failures in a row, or 404 | **quarantined** (set aside, re-checked later); listed on `/status` and in the admin panel with the error |
 | Board suddenly returns 0 jobs | treated as a failure; existing jobs are not wiped |

@@ -10,7 +10,7 @@
 | Jobs standby | **TiDB Cloud, Postgres mode** (`JOBS_FALLBACK_URLS`) | large free storage; only read if Neon is down |
 | Accounts standby | second Supabase project (`DATABASE_FALLBACK_URLS`) | empty copy: keeps pages answering if the main one is down |
 | Shared cache | Upstash Redis, Frankfurt (`UPSTASH_REDIS_REST_URL/TOKEN`) | public lists, sessions, `/api/me` |
-| Scraper | GitHub Actions, hourly (`.github/workflows/ingest.yml`) | free; Chromium for the browser-based sources |
+| Scraper | GitHub Actions, every 4 hours (`.github/workflows/ingest.yml`) | free; Chromium for the browser-based sources |
 | Standby sync | GitHub Actions, daily (`sync-standby.yml`) | mirrors recent changes Neon -> TiDB |
 
 Failover is automatic and per database: after a connection failure the site answers reads from the standby for 30 s, then tries the primary again. `/api/health` shows `dbMode`.
@@ -19,7 +19,7 @@ Failover is automatic and per database: after a connection failure the site answ
 - **Vercel** (import `.env.vercel`): `DATABASE_URL`, `DATABASE_FALLBACK_URLS`, `JOBS_DATABASE_URL`, `JOBS_FALLBACK_URLS`, `DB_POOL_MAX=3`, `SITE_URL`, `ADMIN_EMAILS`, `GEMINI_API_KEY`, `AI_MODEL`, `DESC_MAX=1200`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`.
 - **GitHub repository secrets**: `DATABASE_URL`, `JOBS_DATABASE_URL`, `TIDB_FALLBACK_URL` (optional: `MUSE_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `JOOBLE_API_KEY`).
 - **Admin "Fetch data now" starts the scraper instantly** when Vercel has `GITHUB_REPO` (`owner/name`) and `GITHUB_DISPATCH_TOKEN`. Create the token under GitHub > Settings > Developer settings > Fine-grained tokens: repository access = this repo only, permission **Actions: Read and write**. Without them the button still marks sources as due and the next hourly run fetches them.
-- **Self-healing scraper:** see the "How updates are kept running" section of the README (GitHub hourly, then the keep-alive link called by a daily Vercel Cron and by cron-job.org every hour; needs `GITHUB_REPO` and `GITHUB_DISPATCH_TOKEN` on Vercel).
+- **Self-healing scraper:** see the "How updates are kept running" section of the README (GitHub every 4 hours, then the keep-alive link called by a daily Vercel Cron and by cron-job.org every hour; needs `GITHUB_REPO` and `GITHUB_DISPATCH_TOKEN` on Vercel).
 - **Retention:** `JOB_MAX_AGE_DAYS` (default 30; set it on Vercel and in `ingest.yml`; `0` disables the age cap) and `JOB_TOMBSTONE_DAYS` (default 180). See the "Job lifecycle" section of the README. The admin panel shows the rules, counts and a removal forecast.
 - Never commit `.env*` (all ignored except `.env.example`).
 

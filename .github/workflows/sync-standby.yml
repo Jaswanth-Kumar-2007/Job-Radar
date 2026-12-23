@@ -3,7 +3,7 @@ name: Sync standby database
 # Repository secrets needed: JOBS_DATABASE_URL (primary jobs DB) and TIDB_FALLBACK_URL (the standby).
 # Run it manually once with "full" to create the tables and copy everything; the daily run only copies what changed.
 on:
-  schedule: [{ cron: "40 3 * * *" }]   # daily
+  schedule: [{ cron: "30 8 * * *" }]   # daily, in the middle of the 08:07 scrape, when the Neon database is awake anyway (no extra compute hours)
   workflow_dispatch:
     inputs:
       full:
