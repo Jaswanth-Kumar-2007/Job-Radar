@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/site";
 // Email + password auth backed by our own Postgres (works with any hosted Postgres, e.g. Supabase/Neon).
 // Passwords: scrypt + per-user salt. Sessions: random 32-byte token in an httpOnly cookie; only its SHA-256 is stored.
 import { createHash, randomBytes, scrypt as _scrypt, timingSafeEqual } from "node:crypto";
@@ -32,7 +33,7 @@ export const validEmail = (e: string) => e.length <= 254 && /^[^\s@]+@[^\s@]+\.[
 export const validPassword = (p: string) => p.length >= 8 && p.length <= 200;
 
 const sha = (t: string) => createHash("sha256").update(t).digest("hex");
-const secure = () => (process.env.SITE_URL ?? "").startsWith("https://");
+const secure = () => (siteUrl().startsWith("https://") && !siteUrl().includes("localhost"));
 
 export async function startSession(userId: number) {
   const token = randomBytes(32).toString("base64url");

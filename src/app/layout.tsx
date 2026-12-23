@@ -1,10 +1,11 @@
+import { siteUrl } from "@/lib/site";
 import Link from "next/link";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import UserProvider from "@/components/UserProvider";
 
 export const metadata = {
-  metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(siteUrl()),
   openGraph: { siteName: "Job Radar", type: "website" },
   alternates: { types: { "application/rss+xml": "/api/v1/feed" } },
   title: { default: "Job Radar — live jobs from company career sites", template: "%s · Job Radar" },

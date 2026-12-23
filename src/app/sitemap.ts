@@ -1,8 +1,9 @@
+import { siteUrl } from "@/lib/site";
 import type { MetadataRoute } from "next";
 import { pool } from "@/lib/db";
 export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = process.env.SITE_URL ?? "http://localhost:3000";
+  const base = siteUrl();
   const out: MetadataRoute.Sitemap = [{ url: base, changeFrequency: "hourly" }, { url: `${base}/companies` }, { url: `${base}/docs` }];
   try {
     const c = await pool.query(`SELECT key FROM companies WHERE enabled AND job_count > 0 ORDER BY job_count DESC LIMIT 5000`);
