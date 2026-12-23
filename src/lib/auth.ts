@@ -4,7 +4,7 @@ import { siteUrl } from "@/lib/site";
 import { createHash, randomBytes, scrypt as _scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
-import { pool } from "./db";
+import { pool, SCHEMA } from "./db";
 
 const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, len: number, opts: object) => Promise<Buffer>;
 const COOKIE = "jr_session";
@@ -55,7 +55,12 @@ export async function currentUser(): Promise<User | null> {
   try {
     const t = (await cookies()).get(COOKIE)?.value;
     if (!t) return null;
-    const r = await pool.query(`SELECT u.id,u.email,u.name,u.is_admin FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at > now()`, [sha(t)]);
+    const q = `SELECT u.id,u.email,u.name,u.is_admin FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at > now()`;
+    const r = await pool.query(q, [sha(t)]).catch(async (e) => { // production DB not migrated yet (no is_admin column): run the idempotent schema once, then retry
+      if ((e as { code?: string }).code !== "42703") throw e;
+      await pool.query(SCHEMA);
+      return pool.query(q, [sha(t)]);
+    });
     const u = r.rows[0];
     return u ? { id: u.id, email: u.email, name: u.name, isAdmin: !!u.is_admin || adminEmails().includes(String(u.email).toLowerCase()) } : null;
   } catch { return null; }
