@@ -1,10 +1,19 @@
 import { Pool } from "pg";
 
 const g = globalThis as unknown as { __pools?: { users: Pool; jobs: Pool; router: Pool } };
+/** Removes parameters we handle ourselves (we set ssl in code). Parsed properly: a regex missed "?pgbouncer=true&sslmode=require",
+ *  and a leftover sslmode makes pg print a security warning on every start. */
+export function cleanUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    for (const k of ["sslmode", "channel_binding", "pgbouncer"]) u.searchParams.delete(k);
+    return u.toString();
+  } catch { return url.replace(/([?&])(sslmode|channel_binding|pgbouncer)=[^&]*&?/gi, "$1").replace(/[?&]$/, ""); }
+}
 function make(url: string, max = Number(process.env.DB_POOL_MAX ?? 10)) {
   const hosted = process.env.DB_SSL === "1" || /sslmode=require|supabase\.(co|com)|neon\.tech|render\.com|railway\.app|tidbcloud\.com/.test(url);
   const p = new Pool({
-    connectionString: url.replace(/([?&])(sslmode|channel_binding|pgbouncer)=[^&]*&?/g, "$1").replace(/[?&]$/, ""),
+    connectionString: cleanUrl(url),
     ssl: hosted ? { rejectUnauthorized: false } : undefined,
     max, // serverless hosts: set DB_POOL_MAX=3 and use the provider's pooled connection string
     connectionTimeoutMillis: Number(process.env.DB_CONNECT_TIMEOUT_MS ?? 8_000), // remote databases need a few seconds for the first TLS connection

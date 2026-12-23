@@ -5,7 +5,7 @@
 // MIGRATE_SINCE_HOURS=N: incremental mirror. Only jobs seen in the last N hours are read, and they overwrite existing rows (keeps a standby fresh).
 import pg from "pg";
 const [src, dst, cap = "1200"] = process.argv.slice(2);
-const mk = (n) => { const u = process.env[n]; if (!u) throw new Error(`${n} is not set in .env`); return new pg.Pool({ connectionString: u.replace(/[?&](sslmode|channel_binding|pgbouncer)=[^&]*/g, ""), ssl: /localhost|127\.0\.0\.1/.test(u) ? undefined : { rejectUnauthorized: false }, max: 6, statement_timeout: 120000 }); };
+const mk = (n) => { const u = process.env[n]; if (!u) throw new Error(`${n} is not set in .env`); return new pg.Pool({ connectionString: (() => { try { const x = new URL(u); for (const k of ["sslmode", "channel_binding", "pgbouncer"]) x.searchParams.delete(k); return x.toString(); } catch { return u; } })(), ssl: /localhost|127\.0\.0\.1/.test(u) ? undefined : { rejectUnauthorized: false }, max: 6, statement_timeout: 120000 }); };
 const A = mk(src), B = mk(dst);
 const cols = async (p, t) => (await p.query("select column_name from information_schema.columns where table_schema='public' and table_name=$1 order by ordinal_position", [t])).rows.map((r) => r.column_name);
 const CONC = Number(process.env.MIGRATE_CONCURRENCY ?? 5);
