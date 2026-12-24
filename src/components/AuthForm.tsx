@@ -19,7 +19,7 @@ function Form({ mode }: { mode: "login" | "signup" }) {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { setErr(j.error ?? "Something went wrong. Please try again."); return; }
       await refresh();
-      router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : signup ? "/alerts?welcome=1" : "/jobs");
+      router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : signup ? "/profile?welcome=1" : "/jobs");
     } catch { setErr("Can’t reach the server. Check your connection and try again."); } finally { setBusy(false); }
   }
   return (

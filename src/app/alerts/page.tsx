@@ -1,3 +1,3 @@
-import AlertsPage from "@/components/AlertsPage";
-export const metadata = { title: "Alerts & preferences" };
-export default function Alerts() { return <AlertsPage />; }
+import { redirect } from "next/navigation";
+/** The alert setup now lives on the profile page. Old links and bookmarks keep working. */
+export default function Alerts() { redirect("/profile"); }

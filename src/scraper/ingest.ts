@@ -14,7 +14,7 @@ import { AGGREGATORS, type Ats, type CompanyDef, type CompanyRow, type RawJob } 
 export const REFRESH_MIN = Number(process.env.REFRESH_MINUTES ?? 60);      // healthy companies: due again after this many minutes
 export const FAST_RETRY_MIN = Number(process.env.RETRY_MINUTES ?? 5);        // first failures: retry in 5 min
 const FAST_RETRIES = 3;                                                      // then exponential backoff...
-const MAX_BACKOFF_MIN = 24 * 60;                                             // ...capped at a day
+const MAX_BACKOFF_MIN = Number(process.env.MAX_BACKOFF_MINUTES ?? 24 * 60);   // ...capped at a day (a week on the weekly GitHub schedule)
 const QUARANTINE_AFTER = 10;                                                 // consecutive failures -> set aside
 const DEAD_SLUG_RETRY_MIN = 7 * 24 * 60;                                     // 404 boards re-checked weekly
 const LEASE_MIN = 15;                                                        // claimed work is re-queued if a worker dies
@@ -291,7 +291,7 @@ async function claimDue(limit: number): Promise<CompanyRow[]> {
 }
 
 /** Counters for this process, shown as progress lines and in the final summary of a scheduled run. */
-export const runStats = { ok: 0, failed: 0, rateLimited: 0, jobs: 0, started: Date.now() };
+export const runStats = { ok: 0, failed: 0, rateLimited: 0, jobs: 0, started: Date.now(), failures: [] as { name: string; ats: string; error: string }[] };
 
 export async function processCompany(c: CompanyRow) {
   return sems[c.ats].run(async () => {
@@ -305,6 +305,7 @@ export async function processCompany(c: CompanyRow) {
       let verdict = "retry";
       try { verdict = await recordFailure(c, e); } catch (e2) { log(`! could not record failure for ${c.key}: ${(e2 as Error).message}`); }
       if (verdict === "rate-limited") runStats.rateLimited++; else runStats.failed++;
+      if (runStats.failures.length < 40) runStats.failures.push({ name: c.name, ats: c.ats, error: `${verdict}: ${(e as Error).message}`.slice(0, 160) });
       log(`✗ ${c.name} (${c.ats}) [${verdict}] ${(e as Error).message}`);
       return false;
     }

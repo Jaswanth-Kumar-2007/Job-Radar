@@ -1,9 +1,15 @@
 name: Sync standby database
 # Mirrors the jobs database (Neon, Frankfurt) into the TiDB standby that the site reads from if Neon is down.
 # Repository secrets needed: JOBS_DATABASE_URL (primary jobs DB) and TIDB_FALLBACK_URL (the standby).
-# Run it manually once with "full" to create the tables and copy everything; the daily run only copies what changed.
+#
+# When it runs: after a scrape has finished. "Check schedule" (schedule.yml, every 12 hours) and the keep-alive link on the website start it,
+# and start it again 12 hours later if it failed. It has no schedule of its own because GitHub skipped it (a daily schedule never ran).
+# By hand: Run workflow. Tick "full" the first time to create the tables and copy everything.
+# The scraper now runs about once a week, so the normal copy takes everything changed in the last 200 hours (just over 8 days).
+# Then scripts/migrate.mjs makes the standby match: jobs it is missing are added, closed jobs get their new status, jobs deleted on the primary
+# are removed (it refuses if that would remove over half of them), and job_sources (the "also listed on" links) are copied. If the standby still
+# does not match afterwards the run fails, and "Check schedule" or the keep-alive link tries again after 12 hours.
 on:
-  schedule: [{ cron: "30 8 * * *" }]   # daily, in the middle of the 08:07 scrape, when the Neon database is awake anyway (no extra compute hours)
   workflow_dispatch:
     inputs:
       full:
@@ -30,4 +36,4 @@ jobs:
         env:
           SRC: ${{ secrets.JOBS_DATABASE_URL }}
           DST: ${{ secrets.TIDB_FALLBACK_URL }}
-          MIGRATE_SINCE_HOURS: ${{ inputs.full && '0' || '30' }}
+          MIGRATE_SINCE_HOURS: ${{ inputs.full && '0' || '200' }}

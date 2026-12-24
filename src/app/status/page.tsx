@@ -12,9 +12,9 @@ export default async function Status() {
     <>
       <h1>System status</h1>
       <div className="stats">
-        <div className="card"><b>{worker.alive ? "🟢 Running" : "🔴 Not running"}</b><div className="muted small">Background worker · last beat {ago(worker.lastHeartbeat)}</div></div>
+        <div className="card"><b>{worker.alive ? "🟢 Fetching now" : worker.healthy ? "🟢 Waiting for the next weekly fetch" : "🔴 Overdue"}</b><div className="muted small">Scraper · last run {ago(worker.lastRun ?? worker.lastHeartbeat)}</div></div>
         <div className="card"><b>{m.healthy}</b><div className="muted small">healthy of {m.total} companies</div></div>
-        <div className="card"><b>{m.retrying}</b><div className="muted small">retrying (every 5 min, then backing off)</div></div>
+        <div className="card"><b>{m.retrying}</b><div className="muted small">retrying (again after 11 hours, then less often, up to weekly)</div></div>
         <div className="card"><b>{m.quarantined}</b><div className="muted small">quarantined (set aside, re-checked later)</div></div>
         <div className="card"><b>{m.pending}</b><div className="muted small">waiting for first fetch</div></div>
       </div>

@@ -10,23 +10,24 @@
 | Jobs standby | **TiDB Cloud, Postgres mode** (`JOBS_FALLBACK_URLS`) | large free storage; only read if Neon is down |
 | Accounts standby | second Supabase project (`DATABASE_FALLBACK_URLS`) | empty copy: keeps pages answering if the main one is down |
 | Shared cache | Upstash Redis, Frankfurt (`UPSTASH_REDIS_REST_URL/TOKEN`) | public lists, sessions, `/api/me` |
-| Scraper | GitHub Actions, every 4 hours (`.github/workflows/ingest.yml`) | free; Chromium for the browser-based sources |
-| Standby sync | GitHub Actions, daily (`sync-standby.yml`) | mirrors recent changes Neon -> TiDB |
+| Scraper | GitHub Actions, about once a week (`.github/workflows/ingest.yml`, started by `schedule.yml`) | free; Chromium for the browser-based sources |
+| Standby sync | GitHub Actions, after each scrape (`sync-standby.yml`, started by `schedule.yml`) | mirrors recent changes Neon -> TiDB |
 
 Failover is automatic and per database: after a connection failure the site answers reads from the standby for 30 s, then tries the primary again. `/api/health` shows `dbMode`.
 
 ### Secrets and variables
 - **Vercel** (import `.env.vercel`): `DATABASE_URL`, `DATABASE_FALLBACK_URLS`, `JOBS_DATABASE_URL`, `JOBS_FALLBACK_URLS`, `DB_POOL_MAX=3`, `SITE_URL`, `ADMIN_EMAILS`, `GEMINI_API_KEY`, `AI_MODEL`, `DESC_MAX=1200`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`.
 - **GitHub repository secrets**: `DATABASE_URL`, `JOBS_DATABASE_URL`, `TIDB_FALLBACK_URL` (optional: `MUSE_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `JOOBLE_API_KEY`).
-- **Admin "Fetch data now" starts the scraper instantly** when Vercel has `GITHUB_REPO` (`owner/name`) and `GITHUB_DISPATCH_TOKEN`. Create the token under GitHub > Settings > Developer settings > Fine-grained tokens: repository access = this repo only, permission **Actions: Read and write**. Without them the button still marks sources as due and the next hourly run fetches them.
-- **Self-healing scraper:** see the "How updates are kept running" section of the README (GitHub every 4 hours, then the keep-alive link called by a daily Vercel Cron and by cron-job.org every hour; needs `GITHUB_REPO` and `GITHUB_DISPATCH_TOKEN` on Vercel).
+- **Admin "Fetch data now" starts the scraper instantly** when Vercel has `GITHUB_REPO` (`owner/name`) and `GITHUB_DISPATCH_TOKEN`. Create the token under GitHub > Settings > Developer settings > Fine-grained tokens: repository access = this repo only, permission **Actions: Read and write**. Without them the button still marks sources as due and the next 12-hour check ("Check schedule") starts the fetch.
+- **Self-healing scraper:** see the "How updates are kept running" section of the README (the "Check schedule" workflow every 12 hours starts a weekly fetch, and a retry 12 hours after a failure; the keep-alive link, called by a daily Vercel Cron and by cron-job.org every hour, is the backup when GitHub skips a check; it needs `GITHUB_REPO` and `GITHUB_DISPATCH_TOKEN` on Vercel).
 - **Retention:** `JOB_MAX_AGE_DAYS` (default 30; set it on Vercel and in `ingest.yml`; `0` disables the age cap) and `JOB_TOMBSTONE_DAYS` (default 180). See the "Job lifecycle" section of the README. The admin panel shows the rules, counts and a removal forecast.
 - Never commit `.env*` (all ignored except `.env.example`).
 
 ### First-time setup
 1. Create the tables: `npm run db:init` with `DATABASE_URL` and `JOBS_DATABASE_URL` set (creates user tables on one, job tables on the other).
 2. Fill the jobs database: Actions > Fetch jobs > Run workflow (first runs cover thousands of sources over a few hours), or copy from a local database: `node --env-file=.env scripts/migrate.mjs DB_LOCAL DB_NEON_FRA 1200`.
-3. Fill the standby: Actions > Sync standby database > Run workflow with "Full copy" ticked.
+3. Fill the standby: Actions > Sync standby database > Run workflow with "Full copy" ticked. After that it is copied automatically after every scrape.
+3a. Check the schedule: Actions > Check schedule > Run workflow, then open the run and read its summary ("Fetch jobs: ..." and "Standby copy: ..."). It then runs by itself every 12 hours. It uses the secret `JOBS_DATABASE_URL` (or `DATABASE_URL`) to ask how many companies are due.
 4. Make yourself admin: add your email to `ADMIN_EMAILS` or `npm run make-admin -- you@example.com`.
 
 ### Limits to watch

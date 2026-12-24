@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { IconButton } from "./Icons";
 import Icon from "./Icons";
+import BellMenu from "./BellMenu";
 import { useUser } from "./UserProvider";
 
 export function BrandMark({ size = 28 }: { size?: number }) {
@@ -19,7 +19,7 @@ export function BrandMark({ size = 28 }: { size?: number }) {
 
 export default function SiteHeader() {
   const path = usePathname(), router = useRouter();
-  const { user, ready, unread, logout } = useUser();
+  const { user, ready, logout } = useUser();
   if (path === "/") return null; // the landing screen has its own full-screen chrome
   const nav = user ? [["/dashboard", "Dashboard"], ["/jobs", "Jobs"], ["/watchlist", "Watchlist"], ["/insights", "Salaries"], ["/companies", "Companies"], ["/docs", "API"]] : [["/jobs", "Jobs"], ["/insights", "Salaries"], ["/companies", "Companies"], ["/docs", "API"], ["/status", "Status"]];
   return (
@@ -30,13 +30,13 @@ export default function SiteHeader() {
         <div className="acct">
           {!ready ? null : user ? (
             <>
-              <IconButton icon="bell" label={unread ? `${unread} new matching jobs` : "Job alerts"} href="/alerts" badge={unread} size={38} />
+              <BellMenu />
               <details className="menu">
                 <summary aria-label="Account"><span className="avatar">{(user.name || user.email)[0].toUpperCase()}</span></summary>
                 <div className="pop">
                   <div className="who"><b>{user.name || "Account"}</b><span className="muted small">{user.email}</span></div>
                   <Link href="/jobs?saved=1"><Icon name="star" size={16} /> Saved jobs</Link>
-                  <Link href="/alerts"><Icon name="bell" size={16} /> Alerts &amp; preferences</Link>
+                  <Link href="/profile"><Icon name="user" size={16} /> Profile &amp; alerts</Link>
                   {user.isAdmin && <Link href="/admin"><Icon name="spark" size={16} /> Admin</Link>}
                   <button onClick={async () => { await logout(); router.push("/"); }}><Icon name="logout" size={16} /> Log out</button>
                 </div>

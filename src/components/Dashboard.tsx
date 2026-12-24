@@ -52,9 +52,9 @@ export default function Dashboard() {
 
       {ready && user && (
         <section className="card">
-          <div className="row between"><h2>Recommended for you</h2><Link href="/alerts">Edit preferences</Link></div>
+          <div className="row between"><h2>Recommended for you</h2><Link href="/profile">Edit preferences</Link></div>
           {rec === null && <div className="skeleton" style={{ height: 120 }} />}
-          {rec?.needsPreferences && <p className="muted">Tell us your roles, skills or companies and we’ll rank jobs for you with an explanation for each match. <Link href="/alerts">Set preferences →</Link></p>}
+          {rec?.needsPreferences && <p className="muted">Tell us your roles, skills or companies and we’ll rank jobs for you with an explanation for each match. <Link href="/profile">Set preferences →</Link></p>}
           {rec && !rec.needsPreferences && !rec.data.length && <p className="muted">No matches right now — new jobs are checked every few hours.</p>}
           <div className="cards dcards">{rec?.data.map((j) => <JobCard key={j.id} j={j as never} />)}</div>
         </section>
@@ -71,7 +71,7 @@ export default function Dashboard() {
       <section className="card">
         <div className="tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} className={`tab ${tab === k ? "on" : ""}`} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
         <div className="cards dcards">{(d.sections[tab] ?? []).map((j) => <JobCard key={j.id} j={j as never} />)}</div>
-        {!(d.sections[tab] ?? []).length && <p className="muted">{tab === "discovered" ? "Jobs found by the radar in the last 24 hours appear here after the next hourly refresh." : "Nothing here right now."}</p>}
+        {!(d.sections[tab] ?? []).length && <p className="muted">{tab === "discovered" ? "Jobs found by the radar in the last 24 hours appear here after the next weekly refresh." : "Nothing here right now."}</p>}
         <p><Link href={LINKS[tab]}>See all →</Link></p>
       </section>
 

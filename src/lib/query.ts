@@ -173,9 +173,11 @@ export async function getStatus() {
   const at = (k: string) => { const r = hb.rows.find((x) => x.k === k); return r ? new Date(r.updated_at) : null; };
   const live = at("worker_heartbeat"), cron = at("last_cron_run");
   const beat = [live, cron].filter(Boolean).sort((a, b) => +b! - +a!)[0] ?? null;
-  // alive = a continuous worker beat in the last 3 min, OR a scheduled run (every 4 hours) completed within 5.5 h
-  const alive = (!!live && Date.now() - +live < 3 * 60_000) || (!!cron && Date.now() - +cron < 330 * 60_000);
-  return { summary: sum.rows[0], problems: bad.rows, worker: { lastHeartbeat: beat, alive } };
+  // alive = a scraper is working right now (a beat in the last 3 min). healthy = alive, or a scheduled run finished within 8.5 days
+  // (the scraper runs about once a week, and a failed run is retried after 12 hours).
+  const alive = !!live && Date.now() - +live < 3 * 60_000;
+  const healthy = alive || (!!cron && Date.now() - +cron < 204 * 3600_000);
+  return { summary: sum.rows[0], problems: bad.rows, worker: { lastHeartbeat: beat, lastRun: cron, alive, healthy } };
 }
 
 export async function getSkillFacets() {

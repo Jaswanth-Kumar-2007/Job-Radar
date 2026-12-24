@@ -1,0 +1,70 @@
+name: Check schedule
+# The one place that decides when the scraper runs. It wakes up every 12 hours, looks, and starts "Fetch jobs" (ingest.yml) only when it is due:
+#   - a company is due: this is the weekly fetch, and also the retry of companies that failed (they become due again 11 hours later);
+#   - or, if the database cannot be reached from here, no successful "Fetch jobs" run in the last 164 hours (6 days 20 hours).
+# It never starts a second run while one is queued or running, or if one was started in the last 6 hours.
+# It also starts "Sync standby database" when a scrape has finished since the last good copy (and again 12 hours after a failed copy).
+# Both are also covered by the keep-alive link on the website (src/lib/keepalive.ts), because GitHub sometimes skips scheduled runs.
+# Needs the same secrets as the scraper (JOBS_DATABASE_URL or DATABASE_URL). Without them it falls back to the run history only.
+on:
+  schedule: [{ cron: "37 2,14 * * *" }]   # 02:37 and 14:37 UTC
+  workflow_dispatch: {}
+concurrency: { group: check-schedule, cancel-in-progress: false }
+permissions: { actions: write, contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      REF: ${{ github.ref_name }}
+      DB_URL: ${{ secrets.JOBS_DATABASE_URL || secrets.DATABASE_URL }}
+      HAS_STANDBY: ${{ secrets.TIDB_FALLBACK_URL != '' }}
+    steps:
+      - name: Is a fetch or a standby copy due?
+        shell: bash
+        run: |
+          set -uo pipefail
+          now=$(date +%s)
+          hours_since() { echo $(( (now - $(date -d "$1" +%s)) / 3600 )); }
+          runs() { gh api "repos/$REPO/actions/workflows/$1/runs?per_page=20"; }
+          note() { echo "$1"; echo "$1" >> "$GITHUB_STEP_SUMMARY"; }
+
+          # ---- Fetch jobs
+          ing=$(runs ingest.yml)
+          active=$(jq '[.workflow_runs[] | select(.status != "completed")] | length' <<<"$ing")
+          last_ok=$(jq -r '[.workflow_runs[] | select(.conclusion == "success")][0].created_at // empty' <<<"$ing")
+          newest=$(jq -r '.workflow_runs[0].created_at // empty' <<<"$ing")
+          reason=""
+          if [ "$active" -gt 0 ]; then note "Fetch jobs: a run is already queued or running. Nothing to do."
+          elif [ -n "$newest" ] && [ "$(hours_since "$newest")" -lt 6 ]; then note "Fetch jobs: a run started less than 6 hours ago. Nothing to do."
+          else
+            due=""
+            if [ -n "${DB_URL:-}" ]; then due=$(timeout 60 psql "$DB_URL" -tAX -c "SELECT count(*) FROM companies WHERE enabled AND next_attempt <= now()" 2>/dev/null | tr -d '[:space:]'); fi
+            if [[ "$due" =~ ^[0-9]+$ ]]; then
+              [ "$due" -gt 0 ] && reason="$due companies are due (weekly fetch or retry of failed ones)" || note "Fetch jobs: no company is due. Nothing to do."
+            else
+              note "Fetch jobs: could not read the database from here, using the run history instead."
+              if [ -z "$last_ok" ]; then reason="no successful run found"
+              elif [ "$(hours_since "$last_ok")" -ge 164 ]; then reason="last successful run was $(hours_since "$last_ok") hours ago"; fi
+            fi
+          fi
+          if [ -n "$reason" ]; then
+            gh workflow run ingest.yml --repo "$REPO" --ref "$REF"
+            note "Fetch jobs: started, because $reason."
+            exit 0   # the copy to the standby waits for the next check, after this run has finished
+          fi
+
+          # ---- Sync standby database (only when no scrape is running or starting)
+          if [ "$HAS_STANDBY" != "true" ]; then note "Standby copy: TIDB_FALLBACK_URL is not set. Skipped."; exit 0; fi
+          [ "$active" -gt 0 ] && exit 0
+          cp=$(runs sync-standby.yml)
+          cp_active=$(jq '[.workflow_runs[] | select(.status != "completed")] | length' <<<"$cp")
+          cp_ok=$(jq -r '[.workflow_runs[] | select(.conclusion == "success")][0].created_at // empty' <<<"$cp")
+          cp_newest=$(jq -r '.workflow_runs[0].created_at // empty' <<<"$cp")
+          if [ "$cp_active" -gt 0 ]; then note "Standby copy: already running."
+          elif [ -z "$last_ok" ]; then note "Standby copy: no finished scrape yet."
+          elif [ -n "$cp_ok" ] && [ "$(date -d "$cp_ok" +%s)" -gt "$(date -d "$last_ok" +%s)" ]; then note "Standby copy: up to date."
+          elif [ -n "$cp_newest" ] && [ "$(hours_since "$cp_newest")" -lt 11 ]; then note "Standby copy: tried less than 11 hours ago. Waiting."
+          else gh workflow run sync-standby.yml --repo "$REPO" --ref "$REF"; note "Standby copy: started, because a scrape finished after the last copy."; fi

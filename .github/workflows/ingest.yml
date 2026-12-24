@@ -1,17 +1,23 @@
 name: Fetch jobs
-# Scrape of the company career sites every 4 hours (00, 04, 08, 12, 16, 20 UTC), split over three parallel jobs.
-# Why not hourly: the free Neon database gets a monthly allowance of compute hours and stays awake while a run is going.
-# Six short runs a day use roughly a quarter of it; hourly runs would use it all up before the month ends. Each job runs on its own machine with its own IP address,
-# which spreads the load and keeps Workday (it limits per IP) from throttling everything:
+# Scrape of the company career sites, split over three parallel jobs. It is started by "Check schedule" (schedule.yml, about once a week and
+# again 12 hours after a failure), by the keep-alive link on the website, or by hand with the "Run workflow" button / the admin panel's "Fetch data now".
+# This workflow has no schedule of its own: GitHub drops and delays scheduled runs, and two schedules (this one and the keep-alive)
+# used to fetch everything twice in a row. Now one place decides.
+#
+# How often each company is fetched: REFRESH_MINUTES below = 6.75 days, so a company fetched in this run is due again at the check just after
+# a week. A company that fails is retried after RETRY_MINUTES (11 hours, so the next 12-hour check picks it up), 3 times, then the wait doubles
+# up to a week (MAX_BACKOFF_MINUTES). A retry run only fetches the companies that are due, so it is short.
+#
+# Each job runs on its own machine with its own IP address, which spreads the load and keeps Workday (it limits per IP) from throttling everything:
 #   main      = every source except Workday, plus the company sync, cleanup, notifications and the "last run" stamp
 #   workday-0 = half of the Workday companies   (SHARD 0/2)
 #   workday-1 = the other half of them          (SHARD 1/2)
 # Work is claimed through database leases, so the jobs never fetch the same company twice.
+# Each job saves what it did (fetched, failed, rate-limited) to the database; the admin panel adds them up on the Companies tab.
 # Writes to the jobs database (JOBS_DATABASE_URL) and reads/writes accounts only for notifications (DATABASE_URL).
 # If you use one database for everything, leave JOBS_DATABASE_URL unset.
 on:
-  schedule: [{ cron: "7 */4 * * *" }]   # every 4 hours
-  workflow_dispatch: {}                # manual "Run workflow" button
+  workflow_dispatch: {}                # started by "Check schedule", the keep-alive link, the admin panel, or the manual "Run workflow" button
 concurrency: { group: ingest, cancel-in-progress: false }
 jobs:
   ingest:
@@ -35,6 +41,7 @@ jobs:
       - run: npx tsx scripts/cron-run.ts
         env:
           JOB_ROLE: ${{ matrix.role }}
+          JOB_NAME: ${{ matrix.name }}
           ONLY_ATS: ${{ matrix.only }}
           SKIP_ATS: ${{ matrix.skip }}
           SHARD: ${{ matrix.shard }}
@@ -44,10 +51,11 @@ jobs:
           INGEST_CONCURRENCY: ${{ matrix.conc }}
           DESC_MAX: "1200"
           JOB_MAX_AGE_DAYS: "30"
-          REFRESH_MINUTES: "200"       # due again at the next run
-          RETRY_MINUTES: "30"        # failed ones wait for the next run instead of keeping the database awake
-          CRON_MAX_MINUTES: "30"      # stop starting new companies here
-          DRAIN_SECONDS: "150"        # then wait at most this long for running ones, so cleanup always runs
+          REFRESH_MINUTES: "9720"      # fetched again about a week later (6.75 days, so the check after 7 days finds it due)
+          RETRY_MINUTES: "660"         # a failed company is retried 11 hours later: the 12-hour check starts that run
+          MAX_BACKOFF_MINUTES: "10080" # a company that keeps failing waits longer each time, up to one week
+          CRON_MAX_MINUTES: "30"       # stop starting new companies here (what is left is picked up by the next check)
+          DRAIN_SECONDS: "150"         # then wait at most this long for running ones, so cleanup always runs
           MUSE_API_KEY: ${{ secrets.MUSE_API_KEY }}
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}

@@ -24,7 +24,7 @@ function useList<T>(url: string, params: Record<string, string>) {
     if (!r?.ok) setErr((j as { error?: string }).error ?? "Server unreachable"); else setErr(null);
     setBusy(false); load();
   }
-  return { data, err, busy, act, page, setPage };
+  return { data, err, busy, act, page, setPage, load };
 }
 function Pager({ page, setPage, total, size }: { page: number; setPage: (p: number) => void; total: number; size: number }) {
   const last = Math.max(0, Math.ceil(total / size) - 1);
@@ -66,21 +66,73 @@ export function UsersTab() {
   );
 }
 
+type Run = { run: string; startedAt: string; finishedAt: string; fetched: number; failed: number; rateLimited: number; jobsSeen: number; minutes: number; stoppedByTimeBudget: boolean; failures: { name: string; ats: string; error: string }[] };
+type Sum = { total: number; healthy: number; failing: number; quarantined: number; never: number; disabled: number; fetched_7d: number };
+const stamp = (s: string) => new Date(s).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
 type C = { key: string; name: string; ats: string; enabled: boolean; quarantined: boolean; consecutive_failures: number; last_error: string | null; last_success: string | null; next_attempt: string; job_count: number; website: string | null };
 export function CompaniesTab() {
   const [q, setQ] = useState(""), [ats, setAts] = useState(""), [state, setState] = useState("all");
-  const { data, err, busy, act, page, setPage } = useList<{ companies: C[]; ats: { ats: string; n: number }[] }>("/api/admin/companies", { q, ats, state });
-  const status = (c: C) => (!c.enabled ? "disabled" : c.quarantined ? "quarantined" : c.consecutive_failures > 0 ? "retrying" : c.last_success ? "healthy" : "not fetched yet");
+  const { data, err, busy, act, page, setPage, load } = useList<{ companies: C[]; ats: { ats: string; n: number }[]; summary: Sum; runs: Run[] }>("/api/admin/companies", { q, ats, state });
+  const [msg, setMsg] = useState<string | null>(null), [starting, setStarting] = useState(false);
+  async function fetchNow(scope: "all" | "failing") {
+    if (scope === "all" && !confirm("Fetch every company now? It can take up to an hour.")) return;
+    setStarting(true); setMsg(null);
+    const r = await fetch("/api/admin/reload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scope }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    setMsg(r?.ok
+      ? `${j.queued} companies marked due. ` + (j.dispatched === true ? "The fetch was started on GitHub; results appear here within a few minutes."
+        : j.dispatched === false ? "GitHub did not accept the start request (check GITHUB_DISPATCH_TOKEN). The check that runs every 12 hours will start it."
+        : "The check that runs every 12 hours will start it. Set GITHUB_REPO and GITHUB_DISPATCH_TOKEN on Vercel to start it instantly.")
+      : `Failed: ${(j as { error?: string }).error ?? "server unreachable"}`);
+    setStarting(false); load();
+  }
+  const last = data?.runs[0], sm = data?.summary;
+  const tile = (value: number | undefined, label: string, filter: string, bad = false) => (
+    <div className="stat" role="button" tabIndex={0} style={{ cursor: "pointer", outline: state === filter ? "2px solid currentColor" : undefined }} title="Show these companies"
+      onClick={() => setState(state === filter ? "all" : filter)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setState(state === filter ? "all" : filter); }}>
+      <b className={bad && value ? "urgent" : ""}>{n(value)}</b><span>{label}</span></div>);
+  const status = (c: C) => (!c.enabled ? "disabled" : c.quarantined ? "quarantined" : c.consecutive_failures > 0 ? "failed, will retry" : c.last_success ? "fetched OK" : "not fetched yet");
   return (
     <div className="card">
       <h2>Companies</h2>
+      <p className="muted small">Every company is fetched automatically about once a week. One that fails is tried again after 11 hours, then less and less often. To fetch sooner, use the buttons below.</p>
+      {sm && (
+        <div className="stats">
+          {tile(sm.healthy, "fetched OK", "healthy")}
+          {tile(sm.failing, "failed, will retry", "failing", true)}
+          {tile(sm.quarantined, "quarantined (set aside)", "quarantined", true)}
+          {tile(sm.never, "not fetched yet", "never")}
+          {tile(sm.disabled, "disabled", "disabled")}
+          <div className="stat"><b>{n(sm.fetched_7d)}</b><span>fetched in the last 7 days (of {n(sm.total)})</span></div>
+        </div>)}
+      <div className="card" style={{ margin: "12px 0" }}>
+        <h3>Last fetch run</h3>
+        {!data ? <p className="muted small">Loading…</p> : !last
+          ? <p className="muted small">No run has been recorded yet. The numbers appear here after the next fetch.</p>
+          : <p>Finished {ago(last.finishedAt)} ({stamp(last.startedAt)}, took {last.minutes} min): <b>{n(last.fetched)}</b> companies fetched, <b className={last.failed ? "urgent" : ""}>{n(last.failed)}</b> failed{last.rateLimited ? `, ${n(last.rateLimited)} asked us to slow down (tried again later)` : ""}. {n(last.jobsSeen)} jobs seen.
+              {last.stoppedByTimeBudget ? " It stopped at its time limit; what is left continues at the next check." : ""}</p>}
+        {!!last?.failures.length && (
+          <details><summary className="small">Show the {last.failures.length} that did not work in that run</summary>
+            <table><thead><tr><th>Company</th><th>Source</th><th>What went wrong</th></tr></thead>
+              <tbody>{last.failures.map((f, i) => <tr key={i}><td>{f.name}</td><td>{f.ats}</td><td className="small">{f.error}</td></tr>)}</tbody></table></details>)}
+        {(data?.runs.length ?? 0) > 1 && (
+          <details><summary className="small">Earlier runs</summary>
+            <table><thead><tr><th>Started</th><th>Fetched</th><th>Failed</th><th>Slowed down</th><th>Jobs seen</th><th>Minutes</th></tr></thead>
+              <tbody>{data!.runs.map((r) => <tr key={r.run}><td>{stamp(r.startedAt)}</td><td>{n(r.fetched)}</td><td className={r.failed ? "urgent" : ""}>{n(r.failed)}</td><td>{n(r.rateLimited)}</td><td>{n(r.jobsSeen)}</td><td>{r.minutes}</td></tr>)}</tbody></table></details>)}
+        <div className="row" style={{ gap: 10, flexWrap: "wrap", marginTop: 8 }}>
+          <button className="btn primary" disabled={starting} onClick={() => fetchNow("all")}>Fetch all now</button>
+          <button className="btn" disabled={starting || !sm?.failing} onClick={() => fetchNow("failing")}>Retry the failed ones now</button>
+        </div>
+        {msg && <p className="ok small">{msg}</p>}
+      </div>
       <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
         <input className="input" placeholder="Search company" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 260 }} />
         <select className="input" value={ats} onChange={(e) => setAts(e.target.value)} style={{ maxWidth: 200 }}>
           <option value="">All sources</option>{data?.ats.map((a) => <option key={a.ats} value={a.ats}>{a.ats} ({a.n})</option>)}
         </select>
         <select className="input" value={state} onChange={(e) => setState(e.target.value)} style={{ maxWidth: 200 }}>
-          <option value="all">Any state</option><option value="healthy">Healthy</option><option value="failing">Retrying</option><option value="quarantined">Quarantined</option><option value="disabled">Disabled</option>
+          <option value="all">Any state</option><option value="healthy">Fetched OK</option><option value="failing">Failed, will retry</option><option value="quarantined">Quarantined</option><option value="never">Not fetched yet</option><option value="disabled">Disabled</option>
         </select>
       </div>
       {err && <p className="banner warn">{err}</p>}

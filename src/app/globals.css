@@ -326,3 +326,19 @@ body{background:var(--bg);color:var(--text)}
 .admin .rules{margin:10px 0 0;padding-left:20px;display:grid;gap:6px;line-height:1.5}
 .admin h3{margin:0 0 6px}
 .admin .card{margin-bottom:18px}
+
+/* ===== bell popup: the latest few new jobs, "Mark all as read", or "Show all" in a scrolling list ===== */
+.bell{position:relative}
+.bellpop{position:absolute;right:0;top:48px;width:380px;max-width:calc(100vw - 24px);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.18);z-index:60}
+.bellhead{display:flex;justify-content:space-between;align-items:baseline;padding:2px 6px 8px}
+.bellmsg{padding:8px 6px;margin:0}
+.bellist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.bellist.scroll{max-height:min(55vh,420px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+.bellist a{display:flex;gap:10px;align-items:center;padding:8px 8px;border-radius:12px;color:var(--text);background:color-mix(in srgb,var(--brand) 8%,var(--panel))}
+.bellist a:hover{text-decoration:none;background:color-mix(in srgb,var(--brand) 16%,var(--panel))}
+.bellist .grow{min-width:0;display:flex;flex-direction:column}
+.bellist .btitle{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bellist .bsub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nico.job{color:#16a34a}
+.bellfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 6px 2px}
+.bellsettings{padding:8px 6px 0;border-top:1px solid var(--line);margin-top:10px;font-size:13px}
+@media(max-width:520px){.bellpop{position:fixed;left:12px;right:12px;top:60px;width:auto;max-width:none}}

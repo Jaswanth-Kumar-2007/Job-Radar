@@ -13,10 +13,15 @@ type Ret = {
   age: { due_now: number; next_7d: number; next_8_14d: number; next_15_30d: number } | null;
   tombstones: number | null; jobsDatabaseBytes: number | null; lastCleanup: Last | null;
 };
-type Ov = { worker: { alive: boolean; lastHeartbeat: string | null }; summary: { total: number; healthy: number; retrying: number; quarantined: number; pending: number }; problems: Prob[]; sources: Src[]; dueNow: number; users: number; db: { using: string; users?: string; jobs?: string; split?: boolean; lastError: string | null }; retention: Ret; canDispatch: boolean; lastRun: string | null };
+type Ov = { worker: { alive: boolean; lastHeartbeat: string | null }; summary: { total: number; healthy: number; retrying: number; quarantined: number; pending: number }; problems: Prob[]; sources: Src[]; dueNow: number; nextFetch: string | null; users: number; db: { using: string; users?: string; jobs?: string; split?: boolean; lastError: string | null }; retention: Ret; canDispatch: boolean; lastRun: string | null };
 
 const n = (x: number | null | undefined) => (x ?? 0).toLocaleString();
 const mb = (b: number | null) => (b == null ? "n/a" : b > 1e9 ? `${(b / 1e9).toFixed(2)} GB` : `${Math.round(b / 1e6)} MB`);
+const inFuture = (s: string | null) => {
+  if (!s) return "n/a";
+  const m = Math.round((+new Date(s) - Date.now()) / 60000);
+  return m <= 0 ? "at the next check (within 12 hours)" : m < 60 ? `in ${m} min` : m < 2880 ? `in about ${Math.round(m / 60)} hours` : `in about ${Math.round(m / 1440)} days`;
+};
 const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "n/a");
 
 export default function AdminPanel() {
@@ -35,7 +40,7 @@ export default function AdminPanel() {
   const fetchNow = (body: object, label: string, confirmText?: string) => post("/api/admin/reload", body, (j) =>
     `${label}: ${j.queued} source(s) marked due. ` + (j.dispatched === true ? "The scraper workflow was started on GitHub just now; results appear within a few minutes."
       : j.dispatched === false ? "GitHub did not accept the start request (check GITHUB_DISPATCH_TOKEN); the next scheduled run will pick them up."
-      : "The next scheduled scraper run (every 4 hours) will pick them up (set GITHUB_REPO and GITHUB_DISPATCH_TOKEN to start it instantly)."), confirmText);
+      : "The check that runs every 12 hours will start it (set GITHUB_REPO and GITHUB_DISPATCH_TOKEN on Vercel to start it instantly)."), confirmText);
   const cleanNow = () => post("/api/admin/cleanup", {}, (j) => { const r = j.result as Last; return `Cleanup done: ${r.closedByDeadline + r.closedStale} closed, ${r.deletedClosed} closed jobs deleted, ${r.deletedByAge} deleted for age, ${r.forgotten} old removals forgotten.`; });
 
   if (err) return <div className="banner warn">{err}</div>;
@@ -53,9 +58,9 @@ export default function AdminPanel() {
       {tab === "jobs" && <JobsTab />}
       {tab === "overview" && <>
       <div className="stats">
-        <div className="stat"><b>{ov.worker.alive ? "Running" : "Idle"}</b><span>scraper · last run {ago(ov.worker.lastHeartbeat)}</span></div>
-        <div className="stat"><b>{ov.summary.healthy} / {ov.summary.total}</b><span>sources healthy</span></div>
-        <div className="stat"><b>{ov.summary.retrying + ov.summary.quarantined}</b><span>failing or quarantined</span></div>
+        <div className="stat"><b>{ov.worker.alive ? "Fetching now" : "Idle"}</b><span>scraper · last run {ago(ov.lastRun ?? ov.worker.lastHeartbeat)} · next fetch {inFuture(ov.nextFetch)}</span></div>
+        <div className="stat"><b>{ov.summary.healthy} / {ov.summary.total}</b><span>companies fetched OK (details on the Companies tab)</span></div>
+        <div className="stat"><b>{ov.summary.retrying + ov.summary.quarantined}</b><span>companies failed (retrying or quarantined)</span></div>
         <div className="stat"><b>{n(ov.dueNow)}</b><span>due for fetch right now</span></div>
         <div className="stat"><b>{ov.db.using === "primary" ? "Primary" : "Fallback"}</b><span>{ov.db.split ? `jobs: ${ov.db.jobs}, accounts: ${ov.db.users}` : "database in use"}{ov.db.lastError ? ` · ${ov.db.lastError.slice(0, 36)}` : ""}</span></div>
         <div className="stat"><b>{n(ov.users)}</b><span>users</span></div>
@@ -63,13 +68,13 @@ export default function AdminPanel() {
 
       <div className="card">
         <h2>Fetch data now</h2>
-        <p className="muted small">Marks sources as due and starts the scraper. It respects each site’s rate limits, so fetching every source takes a while.</p>
+        <p className="muted small">Companies are fetched automatically about once a week. Use this only when you want fresh data sooner. It marks them as due and starts the scraper, which respects each site’s rate limits, so fetching everything takes a while.</p>
         <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
           <button className="btn primary" disabled={busy} onClick={() => fetchNow({ scope: "all" }, "Fetch all", "Fetch every source now? It can take up to an hour.")}>Fetch data now</button>
           <button className="btn" disabled={busy} onClick={() => fetchNow({ scope: "failing" }, "Retry failing")}>Retry failing only</button>
           <span className="muted small">Last full scraper run: {ov.lastRun ? ago(ov.lastRun) : "never"}.</span>
-          <span className="muted small">Backups: GitHub starts the scraper every 4 hours. If no run succeeded for about 5 hours, the keep-alive link (Vercel daily cron, and cron-job.org every hour) starts it.</span>
-          {!ov.canDispatch && <span className="muted small">Instant start is off: add GITHUB_REPO and GITHUB_DISPATCH_TOKEN on Vercel. Until then the hourly run does the fetching.</span>}
+          <span className="muted small">Automatic: a check on GitHub runs every 12 hours and starts a fetch when companies are due (once a week, or 11 hours after a failure). If GitHub skips it and no run succeeded for 8 days, or a run failed and 12 hours passed, the keep-alive link (Vercel daily cron, and cron-job.org every hour) starts it.</span>
+          {!ov.canDispatch && <span className="muted small">Instant start is off: add GITHUB_REPO and GITHUB_DISPATCH_TOKEN on Vercel. Until then a manual fetch waits for the next 12-hour check.</span>}
         </div>
         {msg && <p className="ok">{msg}</p>}
       </div>

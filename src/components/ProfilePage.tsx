@@ -1,7 +1,7 @@
 "use client";
 import RunLoader from "@/components/RunLoader";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Icon, { IconButton } from "./Icons";
 import Logo from "./Logo";
 import { EMPTY_PREFS, Prefs, useUser } from "./UserProvider";
@@ -18,15 +18,14 @@ function Chip({ children, onRemove }: { children: React.ReactNode; onRemove: () 
 }
 const SUGGEST_ROLES = ["Software Engineer", "Data Scientist", "Machine Learning", "Quantitative", "Product Manager", "DevOps", "Intern", "Frontend", "Backend", "Security"];
 
-export default function AlertsPage() {
-  const { user, ready, prefs, savePrefs, refreshAlerts } = useUser();
+export default function ProfilePage() {
+  const { user, ready, prefs, savePrefs, refreshAlerts, logout } = useUser();
   const [p, setP] = useState<Prefs>(EMPTY_PREFS);
   const [roleInput, setRoleInput] = useState("");
   const [skills, setSkills] = useState<{ name: string }[]>([]);
   const [coQ, setCoQ] = useState(""), [coRes, setCoRes] = useState<Co[]>([]), [coInfo, setCoInfo] = useState<Record<string, Co>>({});
   const [matches, setMatches] = useState<Match[] | null>(null), [configured, setConfigured] = useState(true), [loadErr, setLoadErr] = useState<string | null>(null);
   const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const seenTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => setP(prefs), [prefs]);
   useEffect(() => { fetch("/api/v1/skills").then((r) => r.json()).then((j) => setSkills(j.data)).catch(() => {}); }, []);
@@ -43,11 +42,10 @@ export default function AlertsPage() {
   const loadMatches = useCallback(async () => {
     try {
       const r = await fetch("/api/me/alerts"); if (!r.ok) throw new Error();
-      const j = await r.json(); setMatches(j.jobs); setConfigured(j.configured); setLoadErr(null);
-      if (j.jobs.some((x: Match) => x.isNew)) { seenTimer.current = setTimeout(() => fetch("/api/me/alerts", { method: "POST" }).then(refreshAlerts).catch(() => {}), 6000); }
+      const j = await r.json(); setMatches(j.jobs); setConfigured(j.configured); setLoadErr(null); // jobs stay "new" until you mark them as read
     } catch { setLoadErr("Couldn’t load your matches right now. We’ll keep your preferences — try again in a moment."); }
-  }, [refreshAlerts]);
-  useEffect(() => { if (user) loadMatches(); return () => { if (seenTimer.current) clearTimeout(seenTimer.current); }; }, [user, loadMatches]);
+  }, []);
+  useEffect(() => { if (user) loadMatches(); }, [user, loadMatches]);
 
   const upd = (patch: Partial<Prefs>) => { setP((x) => ({ ...x, ...patch })); setSaving("idle"); };
   const toggle = (k: "categories" | "levels", v: string) => upd({ [k]: p[k].includes(v) ? p[k].filter((x) => x !== v) : [...p[k], v] } as Partial<Prefs>);
@@ -61,15 +59,23 @@ export default function AlertsPage() {
   if (!ready) return <RunLoader label="Checking your account…" />;
   if (!user) return (
     <div className="empty" style={{ padding: "56px 0" }}>
-      <h1>Job alerts</h1><p className="muted">Log in to choose roles, skills and companies — we’ll show matching jobs and links here and in the bell icon.</p>
-      <p><Link className="btn primary" href="/login?next=/alerts">Log in</Link> <Link className="btn" href="/signup">Create account</Link></p>
+      <h1>Profile</h1><p className="muted">Log in to see your account and choose the roles, skills and companies you want job alerts for. New matches show in the bell icon.</p>
+      <p><Link className="btn primary" href="/login?next=/profile">Log in</Link> <Link className="btn" href="/signup">Create account</Link></p>
     </div>);
 
   return (
     <div className="alerts">
       <section>
-        <h1>Alerts &amp; preferences</h1>
-        <p className="muted">Pick what you care about. Matching jobs from any company show up on the right and in your bell.</p>
+        <h1>Profile</h1>
+        <div className="card row between" style={{ alignItems: "center", gap: 12 }}>
+          <div className="row" style={{ alignItems: "center", gap: 12 }}>
+            <span className="avatar" aria-hidden>{(user.name || user.email)[0].toUpperCase()}</span>
+            <div><b>{user.name || "Your account"}</b>{user.isAdmin && <> <span className="chip tag">Admin</span></>}<div className="muted small">{user.email}</div></div>
+          </div>
+          <button type="button" className="btn" onClick={async () => { await logout(); window.location.href = "/"; }}>Log out</button>
+        </div>
+        <h2>Job alerts</h2>
+        <p className="muted">Pick what you care about. New matching jobs appear in the bell icon at the top, where you can mark them as read, and in the list on the right.</p>
 
         <div className="card"><h3>Roles</h3>
           <div className="pchips">{p.roles.map((r) => <Chip key={r} onRemove={() => upd({ roles: p.roles.filter((x) => x !== r) })}>{r}</Chip>)}</div>
@@ -111,7 +117,7 @@ export default function AlertsPage() {
             <button type="button" className={`tgl ${p.remindInapp ? "on" : ""}`} onClick={() => upd({ remindInapp: !p.remindInapp })}>{p.remindInapp && <Icon name="check" size={13} />}Deadline reminders</button>
             <button type="button" className={`tgl ${p.watchInapp ? "on" : ""}`} onClick={() => upd({ watchInapp: !p.watchInapp })}>{p.watchInapp && <Icon name="check" size={13} />}Followed-company jobs</button>
           </div>
-          <p className="muted small">Email delivery isn’t active yet (it needs a verified email address and an email provider), so reminders appear in the bell and below.</p>
+          <p className="muted small">Email delivery isn’t active yet (it needs a verified email address and an email provider), so reminders appear in the bell and in the list on the right.</p>
         </div>
 
         <div className="row"><button className="btn primary" onClick={save} disabled={saving === "saving"}>{saving === "saving" ? "Saving…" : "Save preferences"}</button>
@@ -121,7 +127,7 @@ export default function AlertsPage() {
       <section>
         <NotificationsPanel />
         <div className="row between"><h2>Matching jobs {matches && <span className="muted small">({matches.length})</span>}</h2>
-          <IconButton icon="check" label="Mark all as seen" size={34} onClick={() => fetch("/api/me/alerts", { method: "POST" }).then(() => { setMatches((m) => m && m.map((x) => ({ ...x, isNew: false }))); refreshAlerts(); })} /></div>
+          <IconButton icon="check" label="Mark all as read" size={34} onClick={() => fetch("/api/me/alerts", { method: "POST" }).then(() => { setMatches((m) => m && m.map((x) => ({ ...x, isNew: false }))); refreshAlerts(); })} /></div>
         {loadErr && <div className="banner warn">{loadErr} <button className="link" onClick={loadMatches}>Retry</button></div>}
         {!loadErr && matches === null && <div className="skeleton" style={{ height: 160 }} />}
         {matches && !configured && <div className="empty"><p>Add at least one role, skill, company or category and press <b>Save preferences</b>.</p></div>}

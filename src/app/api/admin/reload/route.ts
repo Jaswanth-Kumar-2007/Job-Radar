@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     else if (b.scope === "source" && b.source) r = await pool.query(`UPDATE companies SET ${reset} WHERE enabled AND ats = $1`, [b.source]);
     else if (b.scope === "company" && b.company) r = await pool.query(`UPDATE companies SET ${reset} WHERE key = $1`, [b.company]);
     else return Response.json({ error: "Unknown scope." }, { status: 400 });
-    // The scraper runs on GitHub Actions (every 4 hours). Starting the workflow now makes "fetch now" immediate.
+    // The scraper runs on GitHub Actions (about weekly, started by the 12-hour check). Starting the workflow now makes "fetch now" immediate.
     // Needs GITHUB_REPO ("owner/name") and GITHUB_DISPATCH_TOKEN (fine-grained token: Actions read+write on that repo).
     let dispatched: boolean | null = null;
     const repo = process.env.GITHUB_REPO, token = process.env.GITHUB_DISPATCH_TOKEN;
