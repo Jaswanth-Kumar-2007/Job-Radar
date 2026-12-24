@@ -315,3 +315,7 @@ Add a company in `data/curated.json`; categories in `data/categories.json`; desc
 ## API (open, CORS `*`, no key)
 `/api/v1/jobs` accepts comma-separated multi-values for `category`, `level`, `employment`, `workMode`, `skill`, `source`, `domain` and `company`, plus `region`, `salaryMin`, `salaryCurrency`, `view` (`new`, `posted24`, `posted7`, `updated`, `internships`, `closing`) and `sort` (`newest`, `discovered`, `updated`, `closing`, `salary`).
 Other endpoints: `/api/v1/jobs/{id}`, `/api/v1/companies`, `/api/v1/companies/{key}`, `/api/v1/insights`, `/api/v1/dashboard`, `/api/v1/stats`, `/api/v1/feed` (RSS), `/api/v1/openapi`, `/api/health`. Interactive docs at `/docs`.
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright (c) 2026 Jaswanth Kumar.
