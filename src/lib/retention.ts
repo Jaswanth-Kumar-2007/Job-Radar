@@ -4,14 +4,14 @@ import { pool, setMeta } from "./db";
  * Data retention: how long jobs stay in the database. One place, used by the scraper's cleanup, the admin panel and the docs.
  *
  *  1. Deadline passed            -> closed at once (hidden); deleted EXPIRED_GRACE_DAYS later. Such jobs are never re-added.
- *  2. Employer removed the job   -> closed (unseen for STALE_DAYS, or missing from a complete scrape); deleted CLOSED_KEEP_DAYS after last seen.
+ *  2. Employer removed the job   -> closed (unseen for STALE_DAYS (10, longer than the weekly fetch), or missing from a complete scrape); deleted CLOSED_KEEP_DAYS after last seen.
  *  3. Maximum age (JOB_MAX_AGE_DAYS, default 30, 0 = off): a job is removed that many days after we first discovered it,
  *     even if it is still listed. Its id is remembered (job_expiry) so the next scrape does not bring it back as "new".
  *  Jobs that a user saved or applied to are never deleted by any rule.
  */
 export const EXPIRED_GRACE_DAYS = 3;
 export const CLOSED_KEEP_DAYS = 30;
-export const STALE_DAYS = 7;
+export const STALE_DAYS = 10; // longer than the weekly fetch + one retry, so a company that is briefly unreachable does not lose its jobs
 export const policy = () => ({
   maxAgeDays: Math.max(0, Math.floor(Number(process.env.JOB_MAX_AGE_DAYS ?? 30)) || 0),
   tombstoneDays: Math.max(30, Math.floor(Number(process.env.JOB_TOMBSTONE_DAYS ?? 180)) || 180),

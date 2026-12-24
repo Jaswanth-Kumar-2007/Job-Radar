@@ -162,7 +162,7 @@ The database cleans itself so it stays small. All rules live in [`src/lib/retent
 stateDiagram-v2
   [*] --> Open: discovered by a scrape
   Open --> Closed: deadline passed
-  Open --> Closed: employer removed it, or not seen for 7 days
+  Open --> Closed: employer removed it, or not seen for 10 days
   Closed --> Deleted: 3 days after the deadline
   Closed --> Deleted: 30 days after last seen
   Open --> Deleted: 30 days after first discovered (max age)
@@ -173,7 +173,7 @@ stateDiagram-v2
 | Rule | What happens |
 |---|---|
 | **Deadline passed** | Hidden immediately, deleted 3 days later. Jobs with an already-passed deadline are never stored again. |
-| **Employer removed the job** | Closed when it disappears from a complete scrape or is unseen for 7 days; deleted 30 days after it was last seen. |
+| **Employer removed the job** | Closed when it disappears from a complete scrape or is unseen for 10 days; deleted 30 days after it was last seen. |
 | **Maximum age** (`JOB_MAX_AGE_DAYS`, default 30, `0` turns it off) | A job is removed 30 days after we first discovered it, even if still listed. Its id is remembered for `JOB_TOMBSTONE_DAYS` (180) so it does not come back as a "new" job. |
 | **Saved or applied jobs** | Never deleted by any rule. |
 
