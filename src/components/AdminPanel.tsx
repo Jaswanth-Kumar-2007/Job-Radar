@@ -12,6 +12,7 @@ type Ret = {
   jobs: { total: number; open: number; closed: number; with_deadline: number; closing_7d: number; oldest_seen: string | null; newest_seen: string | null } | null;
   age: { due_now: number; next_7d: number; next_8_14d: number; next_15_30d: number } | null;
   tombstones: number | null; jobsDatabaseBytes: number | null; lastCleanup: Last | null;
+  storage?: { mb: number; reusableMb: number; limitMb: number; pct: number; level: "ok" | "watch" | "tight" | "full" } | null;
 };
 type Ov = { worker: { alive: boolean; lastHeartbeat: string | null }; summary: { total: number; healthy: number; retrying: number; quarantined: number; pending: number }; problems: Prob[]; sources: Src[]; dueNow: number; nextFetch: string | null; users: number; db: { using: string; users?: string; jobs?: string; split?: boolean; lastError: string | null }; retention: Ret; canDispatch: boolean; lastRun: string | null };
 
@@ -94,7 +95,7 @@ export default function AdminPanel() {
           <div className="stat"><b>{n(R.jobs?.closed)}</b><span>closed, waiting to be deleted</span></div>
           <div className="stat"><b>{n(R.jobs?.with_deadline)}</b><span>open with a real deadline</span></div>
           <div className="stat"><b>{n(R.jobs?.closing_7d)}</b><span>closing in the next 7 days</span></div>
-          <div className="stat"><b>{mb(R.jobsDatabaseBytes)}</b><span>jobs database size</span></div>
+          <div className="stat"><b className={R.storage && R.storage.level !== "ok" && R.storage.level !== "watch" ? "urgent" : ""}>{mb(R.jobsDatabaseBytes)}{R.storage ? ` (${R.storage.pct}%)` : ""}</b><span>jobs database size{R.storage ? ` of ${R.storage.limitMb} MB` : ""}{R.storage?.level === "tight" ? " - stricter cleanup is on" : R.storage?.level === "full" ? " - almost full, cleanup is at its strictest" : ""}</span></div>
           <div className="stat"><b>{n(R.tombstones)}</b><span>removed ids remembered</span></div>
         </div>
         {R.age && (

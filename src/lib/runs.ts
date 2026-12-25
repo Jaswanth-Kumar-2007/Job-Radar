@@ -7,7 +7,7 @@ export type RunSummary = {
   jobs: number; stoppedByTimeBudget: boolean; failures: { name: string; ats: string; error: string }[];
 };
 
-type Row = { run: string; job: string; trigger: string; startedAt: string; finishedAt: string; fetched: number; failed: number; rateLimited: number; jobsSeen: number; minutes: number; stoppedByTimeBudget?: boolean; failures?: RunSummary["failures"] };
+type Row = { run: string; job: string; trigger: string; startedAt: string; finishedAt: string; fetched: number; failed: number; rateLimited: number; jobsSeen: number; minutes: number; stoppedByTimeBudget?: boolean; failures?: RunSummary["failures"]; fetchedList?: [string, string, number][] };
 
 /** The newest runs first. Reads the small `run:<id>:<job>` rows from the meta table; returns [] if there are none yet. */
 export async function recentRuns(limit = 8): Promise<RunSummary[]> {
@@ -26,6 +26,14 @@ export async function recentRuns(limit = 8): Promise<RunSummary[]> {
     by.set(x.run, s);
   }
   return [...by.values()].sort((a, b) => +new Date(b.finishedAt) - +new Date(a.finishedAt)).slice(0, limit).map((s) => ({ ...s, failures: s.failures.slice(0, 40) }));
+}
+
+/** Every company fetched OK in one run (all its parallel jobs together): [name, source, jobs seen], sorted by name. */
+export async function runFetched(runId: string): Promise<[string, string, number][]> {
+  const r = await pool.query(`SELECT v FROM meta WHERE k LIKE $1`, [`run:${runId}:%`]);
+  const out: [string, string, number][] = [];
+  for (const { v } of r.rows) { try { out.push(...((JSON.parse(v) as Row).fetchedList ?? [])); } catch { /* skip a damaged row */ } }
+  return out.sort((a, b) => a[0].localeCompare(b[0]));
 }
 
 /** Rough time of the next automatic fetch: the middle of the "due again" times of healthy companies. null if nothing was fetched yet. */

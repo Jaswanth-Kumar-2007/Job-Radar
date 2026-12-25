@@ -1,4 +1,5 @@
 import { pool, setMeta } from "./db";
+import { storage, type Level } from "./storage";
 
 /**
  * Data retention: how long jobs stay in the database. One place, used by the scraper's cleanup, the admin panel and the docs.
@@ -18,11 +19,20 @@ export const policy = () => ({
   expiredGraceDays: EXPIRED_GRACE_DAYS, closedKeepDays: CLOSED_KEEP_DAYS, staleDays: STALE_DAYS,
 });
 
-export type CleanupResult = { at: string; closedByDeadline: number; closedStale: number; deletedClosed: number; deletedByAge: number; forgotten: number };
+export type CleanupResult = { at: string; closedByDeadline: number; closedStale: number; deletedClosed: number; deletedByAge: number; forgotten: number; storageMb?: number; level?: Level; extra?: { aggregatedCompanies: number; notifications: number; runDetails: number } };
+
+/** The rules actually applied now: stricter when the jobs database is close to its limit (see storage.ts). */
+export function effectivePolicy(level: Level) {
+  const P = policy();
+  if (level === "tight") return { ...P, closedKeepDays: Math.min(P.closedKeepDays, 3), maxAgeDays: P.maxAgeDays ? Math.min(P.maxAgeDays, 21) : 21, tombstoneDays: Math.min(P.tombstoneDays, 45) };
+  if (level === "full") return { ...P, closedKeepDays: 1, maxAgeDays: P.maxAgeDays ? Math.min(P.maxAgeDays, 14) : 14, tombstoneDays: Math.min(P.tombstoneDays, 45) };
+  return P;
+}
 
 /** Run all retention rules once. Safe to run often. */
 export async function runRetention(): Promise<CleanupResult> {
-  const P = policy();
+  const before = await storage(true);
+  const P = effectivePolicy(before?.level ?? "ok");
   const closedByDeadline = (await pool.query(`UPDATE jobs SET status='closed' WHERE status='open' AND deadline < now()`)).rowCount ?? 0;
   const closedStale = (await pool.query(`UPDATE jobs SET status='closed' WHERE status='open' AND last_seen < now() - interval '${P.staleDays} days'`)).rowCount ?? 0;
   const keep = (await pool.query(`SELECT DISTINCT job_id FROM user_jobs`)).rows.map((r) => r.job_id as string); // user database
@@ -45,7 +55,18 @@ export async function runRetention(): Promise<CleanupResult> {
     }
   }
   const forgotten = (await pool.query(`DELETE FROM job_expiry WHERE removed_at < now() - interval '${P.tombstoneDays} days'`)).rowCount ?? 0;
-  const res: CleanupResult = { at: new Date().toISOString(), closedByDeadline, closedStale, deletedClosed: doomed.length, deletedByAge, forgotten };
+  // Small housekeeping that also keeps the databases from growing for nothing.
+  const swallow = async (sql: string) => { try { return (await pool.query(sql)).rowCount ?? 0; } catch { return 0; } };
+  const extra = {
+    // companies created on the fly for aggregator listings that no longer have any job
+    aggregatedCompanies: await swallow(`DELETE FROM companies c WHERE c.ats='aggregated' AND NOT c.enabled AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.company_key=c.key)`),
+    // in-app notifications (accounts database): 90 days is plenty
+    notifications: await swallow(`DELETE FROM notifications WHERE created_at < now() - interval '90 days'`),
+    // the per-run company lists are big; keep them for the last four weeks only (the run totals stay for 120 days)
+    runDetails: await swallow(`UPDATE meta SET v = (v::jsonb - 'fetchedList')::text WHERE k LIKE 'run:%' AND updated_at < now() - interval '28 days' AND v LIKE '%"fetchedList"%'`),
+  };
+  const after = deletedByAge + doomed.length > 0 ? await storage(true) : before;
+  const res: CleanupResult = { at: new Date().toISOString(), closedByDeadline, closedStale, deletedClosed: doomed.length, deletedByAge, forgotten, storageMb: after ? Math.round(after.mb) : undefined, level: after?.level, extra };
   await setMeta("last_cleanup", JSON.stringify(res));
   return res;
 }
@@ -78,5 +99,6 @@ export async function retentionStats() {
   const size = await one(`SELECT pg_database_size(current_database()) b`, (r) => Number(r.b));
   let last: CleanupResult | null = null;
   try { const v = (await pool.query(`SELECT v FROM meta WHERE k='last_cleanup'`)).rows[0]?.v; if (v) last = JSON.parse(v); } catch { /* none yet */ }
-  return { policy: P, jobs, age, tombstones: tomb, jobsDatabaseBytes: size, lastCleanup: last };
+  const st = await storage(true);
+  return { policy: P, effective: st ? effectivePolicy(st.level) : P, storage: st, jobs, age, tombstones: tomb, jobsDatabaseBytes: size, lastCleanup: last };
 }

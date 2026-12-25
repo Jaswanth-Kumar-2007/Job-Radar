@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { pool, setMeta, withRetry } from "../lib/db";
 import { runRetention } from "../lib/retention";
+import { intakeBlocked, storage } from "../lib/storage";
 import { adapters, CONCURRENCY } from "./adapters";
 import { extractDeadline } from "./deadline";
 import { detectLevel, extractSkills } from "../lib/skills";
@@ -291,7 +292,7 @@ async function claimDue(limit: number): Promise<CompanyRow[]> {
 }
 
 /** Counters for this process, shown as progress lines and in the final summary of a scheduled run. */
-export const runStats = { ok: 0, failed: 0, rateLimited: 0, jobs: 0, started: Date.now(), failures: [] as { name: string; ats: string; error: string }[] };
+export const runStats = { ok: 0, failed: 0, rateLimited: 0, jobs: 0, started: Date.now(), failures: [] as { name: string; ats: string; error: string }[], fetchedList: [] as [string, string, number][] }; // fetchedList: [name, source, jobs] of every company fetched OK
 
 export async function processCompany(c: CompanyRow) {
   return sems[c.ats].run(async () => {
@@ -299,6 +300,7 @@ export async function processCompany(c: CompanyRow) {
       const r = await ingestCompany(c);
       await recordSuccess(c, r.open);
       runStats.ok++; runStats.jobs += r.seen;
+      if (runStats.fetchedList.length < 3000) runStats.fetchedList.push([c.name, c.ats, r.seen]);
       log(`✓ ${c.name} (${c.ats}) ${r.seen} jobs`);
       return true;
     } catch (e) {
@@ -320,6 +322,7 @@ export async function maintenance() {
 
 const MAX_INFLIGHT = Number(process.env.INGEST_CONCURRENCY ?? 30);
 const running = new Set<string>();
+let storageWarned = false;
 
 /**
  * Rolling pool: keeps up to MAX_INFLIGHT companies in flight, claiming new due work as slots free up,
@@ -335,7 +338,9 @@ export async function pump(stop: { stopped: boolean }, exitWhenIdle = false) {
       if (process.env.RUN_MAINTENANCE !== "0" && Date.now() - lastMaint > 5 * 60_000) { await maintenance(); lastMaint = Date.now(); }
       let claimed = 0;
       const room = MAX_INFLIGHT - inflight.size;
-      if (room > 0) {
+      if (room > 0 && await intakeBlocked()) { // the jobs database is full: adding more would break the site. Cleanup ran above; try again at the next check.
+        if (!storageWarned) { storageWarned = true; const s = await storage(); log(`STORAGE FULL: ${s ? Math.round(s.mb) : "?"} MB used of ${s?.limitMb ?? "?"} MB. No new companies are fetched until space is freed.`); }
+      } else if (room > 0) {
         for (const c of await claimDue(room)) {
           if (running.has(c.key)) continue; // still running from an earlier lease
           running.add(c.key); claimed++;

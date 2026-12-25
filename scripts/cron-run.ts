@@ -25,7 +25,7 @@ const runId = process.env.GITHUB_RUN_ID ?? String(Math.round(runStats.started / 
 const jobName = process.env.JOB_NAME ?? (main ? "main" : "worker");
 await setMeta(`run:${runId}:${jobName}`, JSON.stringify({
   run: runId, job: jobName, trigger: process.env.GITHUB_EVENT_NAME ?? "manual", startedAt: new Date(runStats.started).toISOString(), finishedAt: new Date().toISOString(),
-  fetched: runStats.ok, failed: runStats.failed, rateLimited: runStats.rateLimited, jobsSeen: runStats.jobs, minutes: min, stoppedByTimeBudget: stop.stopped, failures: runStats.failures,
+  fetched: runStats.ok, failed: runStats.failed, rateLimited: runStats.rateLimited, jobsSeen: runStats.jobs, minutes: min, stoppedByTimeBudget: stop.stopped, failures: runStats.failures, fetchedList: runStats.fetchedList,
 })).catch((e) => console.error("could not save run summary:", (e as Error).message));
 if (main) await pool.query(`DELETE FROM meta WHERE k LIKE 'run:%' AND updated_at < now() - interval '120 days'`).catch(() => {}); // keep about four months of history
 await closeBrowser();

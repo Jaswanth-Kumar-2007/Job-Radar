@@ -70,18 +70,42 @@ type Run = { run: string; startedAt: string; finishedAt: string; fetched: number
 type Sum = { total: number; healthy: number; failing: number; quarantined: number; never: number; disabled: number; fetched_7d: number };
 const stamp = (s: string) => new Date(s).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
+/** Lists the companies a scraper run fetched OK. Loads on first open, with a filter box. */
+function FetchedList({ run }: { run: string }) {
+  const [rows, setRows] = useState<[string, string, number][] | null>(null), [err, setErr] = useState<string | null>(null), [f, setF] = useState("");
+  const open = () => {
+    if (rows) return;
+    fetch(`/api/admin/companies?run=${encodeURIComponent(run)}`, { cache: "no-store" })
+      .then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error ?? "Failed"); setRows(j.fetched); })
+      .catch((e) => setErr(e.message));
+  };
+  const shown = rows?.filter((x) => !f || x[0].toLowerCase().includes(f.toLowerCase()) || x[1].includes(f.toLowerCase())) ?? [];
+  return (
+    <details onToggle={(e) => { if ((e.target as HTMLDetailsElement).open) open(); }}>
+      <summary className="small">Show the companies fetched in this run</summary>
+      {err ? <p className="banner warn">{err}</p> : !rows ? <p className="muted small">Loading…</p>
+        : !rows.length ? <p className="muted small">No list was saved for this run (it ran before this feature existed). The next run will save one.</p>
+        : (<>
+          <input className="input" placeholder="Search in this run" value={f} onChange={(e) => setF(e.target.value)} style={{ maxWidth: 260, margin: "6px 0" }} />
+          <p className="muted small">{n(shown.length)} of {n(rows.length)} companies{rows.length >= 3000 ? " (list is capped at 3,000)" : ""}. A company that is not here was not fetched in this run.</p>
+          <div style={{ maxHeight: 320, overflow: "auto" }}>
+            <table><thead><tr><th>Company</th><th>Source</th><th>Jobs</th></tr></thead>
+              <tbody>{shown.map((x, i) => <tr key={i}><td>{x[0]}</td><td>{x[1]}</td><td>{n(x[2])}</td></tr>)}</tbody></table></div></>)}
+    </details>);
+}
+
 type C = { key: string; name: string; ats: string; enabled: boolean; quarantined: boolean; consecutive_failures: number; last_error: string | null; last_success: string | null; next_attempt: string; job_count: number; website: string | null };
 export function CompaniesTab() {
   const [q, setQ] = useState(""), [ats, setAts] = useState(""), [state, setState] = useState("all");
   const { data, err, busy, act, page, setPage, load } = useList<{ companies: C[]; ats: { ats: string; n: number }[]; summary: Sum; runs: Run[] }>("/api/admin/companies", { q, ats, state });
   const [msg, setMsg] = useState<string | null>(null), [starting, setStarting] = useState(false);
-  async function fetchNow(scope: "all" | "failing") {
+  async function fetchNow(scope: "all" | "failing" | "company", company?: string) {
     if (scope === "all" && !confirm("Fetch every company now? It can take up to an hour.")) return;
     setStarting(true); setMsg(null);
-    const r = await fetch("/api/admin/reload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scope }) }).catch(() => null);
+    const r = await fetch("/api/admin/reload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scope, company }) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     setMsg(r?.ok
-      ? `${j.queued} companies marked due. ` + (j.dispatched === true ? "The fetch was started on GitHub; results appear here within a few minutes."
+      ? (scope === "company" ? "Marked due. It is fetched when the next scraper run reaches it, not instantly: open \"Show the companies fetched in this run\" after the run to confirm. " : `${j.queued} companies marked due. `) + (j.dispatched === true ? "The fetch was started on GitHub; results appear here within a few minutes."
         : j.dispatched === false ? "GitHub did not accept the start request (check GITHUB_DISPATCH_TOKEN). The check that runs every 12 hours will start it."
         : "The check that runs every 12 hours will start it. Set GITHUB_REPO and GITHUB_DISPATCH_TOKEN on Vercel to start it instantly.")
       : `Failed: ${(j as { error?: string }).error ?? "server unreachable"}`);
@@ -112,6 +136,7 @@ export function CompaniesTab() {
           ? <p className="muted small">No run has been recorded yet. The numbers appear here after the next fetch.</p>
           : <p>Finished {ago(last.finishedAt)} ({stamp(last.startedAt)}, took {last.minutes} min): <b>{n(last.fetched)}</b> companies fetched, <b className={last.failed ? "urgent" : ""}>{n(last.failed)}</b> failed{last.rateLimited ? `, ${n(last.rateLimited)} asked us to slow down (tried again later)` : ""}. {n(last.jobsSeen)} jobs seen.
               {last.stoppedByTimeBudget ? " It stopped at its time limit; what is left continues at the next check." : ""}</p>}
+        {last && <FetchedList key={last.run} run={last.run} />}
         {!!last?.failures.length && (
           <details><summary className="small">Show the {last.failures.length} that did not work in that run</summary>
             <table><thead><tr><th>Company</th><th>Source</th><th>What went wrong</th></tr></thead>
@@ -119,7 +144,8 @@ export function CompaniesTab() {
         {(data?.runs.length ?? 0) > 1 && (
           <details><summary className="small">Earlier runs</summary>
             <table><thead><tr><th>Started</th><th>Fetched</th><th>Failed</th><th>Slowed down</th><th>Jobs seen</th><th>Minutes</th></tr></thead>
-              <tbody>{data!.runs.map((r) => <tr key={r.run}><td>{stamp(r.startedAt)}</td><td>{n(r.fetched)}</td><td className={r.failed ? "urgent" : ""}>{n(r.failed)}</td><td>{n(r.rateLimited)}</td><td>{n(r.jobsSeen)}</td><td>{r.minutes}</td></tr>)}</tbody></table></details>)}
+              <tbody>{data!.runs.map((r) => <tr key={r.run}><td>{stamp(r.startedAt)}</td><td>{n(r.fetched)}</td><td className={r.failed ? "urgent" : ""}>{n(r.failed)}</td><td>{n(r.rateLimited)}</td><td>{n(r.jobsSeen)}</td><td>{r.minutes}</td></tr>)}</tbody></table>
+            {data!.runs.slice(1).map((r) => <div key={r.run} className="small"><b>{stamp(r.startedAt)}</b><FetchedList run={r.run} /></div>)}</details>)}
         <div className="row" style={{ gap: 10, flexWrap: "wrap", marginTop: 8 }}>
           <button className="btn primary" disabled={starting} onClick={() => fetchNow("all")}>Fetch all now</button>
           <button className="btn" disabled={starting || !sm?.failing} onClick={() => fetchNow("failing")}>Retry the failed ones now</button>
@@ -144,7 +170,7 @@ export function CompaniesTab() {
                 <td>{c.website ? <a href={c.website} target="_blank" rel="noreferrer">{c.name}</a> : c.name}</td><td>{c.ats}</td><td>{n(c.job_count)}</td>
                 <td className={c.quarantined || c.consecutive_failures > 0 ? "urgent" : ""}>{status(c)}</td><td>{c.last_success ? ago(c.last_success) : "never"}</td><td className="small">{c.last_error ?? ""}</td>
                 <td style={{ whiteSpace: "nowrap" }}>
-                  <button className="btn" disabled={busy || !c.enabled} onClick={() => act({ action: "retry", key: c.key })}>Fetch now</button>{" "}
+                  <button className="btn" disabled={busy || !c.enabled} onClick={() => fetchNow("company", c.key)}>Fetch now</button>{" "}
                   <button className="btn" disabled={busy} onClick={() => act({ action: c.enabled ? "disable" : "enable", key: c.key })}>{c.enabled ? "Disable" : "Enable"}</button>
                 </td>
               </tr>))}</tbody></table>

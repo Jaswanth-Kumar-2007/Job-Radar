@@ -31,6 +31,8 @@ Failover is automatic and per database: after a connection failure the site answ
 4. Make yourself admin: add your email to `ADMIN_EMAILS` or `npm run make-admin -- you@example.com`.
 
 ### Limits to watch
+**Storage guard (`src/lib/storage.ts`):** `JOBS_DB_LIMIT_MB` (default 512) is the Neon limit. At 90 % the cleanup gets stricter (closed jobs kept 3 days, max age 21 days, removed ids remembered 45 days), at 95 % stricter again (14 days), and a fetch run stops adding companies when the real data is over 98 %. The admin panel shows the size and percentage. Per-run company lists are kept 4 weeks, old notifications 90 days.
+
 Free tiers: check storage monthly (Supabase accounts DB is tiny; the Neon jobs DB is about 0.3 GB and grows with the scraper). `DESC_MAX` caps stored description text; closed jobs are purged after 30 days.
 
 ---

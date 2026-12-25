@@ -1,13 +1,20 @@
 import { pool } from "@/lib/db";
 import { adminUser, sameOrigin } from "@/lib/auth";
-import { recentRuns } from "@/lib/runs";
+import { recentRuns, runFetched } from "@/lib/runs";
 export const dynamic = "force-dynamic";
 const PAGE = 30;
 
 /** Admin only: every tracked company with its scraper state. ?q= &ats= &state=all|healthy|failing|quarantined|disabled &page= */
 export async function GET(req: Request) {
   if (!(await adminUser())) return Response.json({ error: "Admins only." }, { status: 403 });
-  const u = new URL(req.url), q = (u.searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 80);
+  const u = new URL(req.url);
+  const runId = u.searchParams.get("run"); // ?run=<id>: the companies fetched OK in that scraper run
+  if (runId) {
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(runId)) return Response.json({ error: "Bad run id." }, { status: 400 });
+    try { return Response.json({ fetched: await runFetched(runId) }, { headers: { "Cache-Control": "no-store" } }); }
+    catch { return Response.json({ error: "Database unavailable." }, { status: 503 }); }
+  }
+  const q = (u.searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 80);
   const ats = u.searchParams.get("ats") ?? "", state = u.searchParams.get("state") ?? "all";
   const page = Math.max(0, Number(u.searchParams.get("page")) || 0);
   const w: string[] = [], a: unknown[] = [];
