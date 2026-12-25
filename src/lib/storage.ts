@@ -1,7 +1,7 @@
 import { pool } from "./db";
 
 /**
- * Storage guard for the jobs database (Neon free plan = 512 MB). Everything that grows the database asks this first.
+ * Storage guard for the jobs database (Neon plan = 1 GB (1024 MB)). Everything that grows the database asks this first.
  *
  *   ok     < 80 %   normal rules
  *   watch  80-90 %  normal rules, shown in the admin panel
@@ -9,9 +9,9 @@ import { pool } from "./db";
  *   full   >= 95 %  max age 14 days, and a fetch run stops adding companies once the real data (size minus space that deleted rows left behind)
  *                   is still above 98 % of the limit
  *
- * Limit: JOBS_DB_LIMIT_MB (default 512). Neon's console can show a little more than pg_database_size, so keep a margin.
+ * Limit: JOBS_DB_LIMIT_MB (default 1024). Neon's console can show a little more than pg_database_size, so keep a margin.
  */
-export const LIMIT_MB = Math.max(50, Number(process.env.JOBS_DB_LIMIT_MB ?? 512) || 512);
+export const LIMIT_MB = Math.max(50, Number(process.env.JOBS_DB_LIMIT_MB ?? 1024) || 1024);
 export type Level = "ok" | "watch" | "tight" | "full";
 export type Storage = { mb: number; reusableMb: number; limitMb: number; pct: number; level: Level };
 
