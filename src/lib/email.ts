@@ -19,4 +19,4 @@ export async function sendMail(to: string | string[], subject: string, html: str
 }
 
 /** Alerts for the site owner: ADMIN_ALERT_EMAIL can hold several addresses separated by commas. */
-export const adminRecipients = () => (process.env.ADMIN_ALERT_EMAIL ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+export const adminRecipients = () => ((process.env.ADMIN_ALERT_EMAIL ?? "").trim() || (process.env.WEEKLY_REPORT_TO ?? "").trim()).split(",").map((x) => x.trim()).filter(Boolean);

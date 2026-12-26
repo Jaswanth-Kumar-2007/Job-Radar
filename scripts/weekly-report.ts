@@ -15,3 +15,5 @@ console.log(`admin company report: ${b.ok ? "ok" : "not sent"} - ${b.message}`);
 const c = process.env.USER_EMAILS !== "on" ? { sent: 0, skipped: 0, failed: 0, off: true } : await sendUserDigests().catch((e) => ({ sent: 0, skipped: 0, failed: 1, error: (e as Error).message }));
 console.log(`user emails: ${JSON.stringify(c)}`);
 await pool.end();
+// A red (warning) step in the GitHub run when the scan report was not sent, so it is not silent.
+if (!a.ok) { console.error("The scan report email was NOT sent: " + a.message); process.exit(1); }

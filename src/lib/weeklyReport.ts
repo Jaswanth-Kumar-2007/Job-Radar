@@ -36,7 +36,8 @@ export async function buildReport(s: ReportSettings, days = 8) {
      WHERE status = 'open' AND company_key = ANY($1::text[]) AND first_seen > now() - ($2::int * interval '1 day')
      ORDER BY company, first_seen DESC LIMIT 1500`, [s.companies, days])).rows as Row[];
   const want = s.skills.map((x) => x.toLowerCase());
-  const hit = (j: Row) => want.filter((k) => `${j.title} ${j.skills.join(" ")} ${j.description ?? ""}`.toLowerCase().includes(k));
+  // a skill matches when the job's extracted skills list has it; longer names also match the title and description (short ones like "Go" or "R" would match inside other words)
+  const hit = (j: Row) => want.filter((k) => j.skills.some((x) => x.toLowerCase() === k) || (k.length > 3 && `${j.title} ${j.description ?? ""}`.toLowerCase().includes(k)));
   const matched = rows.map((j) => ({ j, m: want.length ? hit(j) : [] })).filter((x) => !want.length || x.m.length);
   const site = process.env.SITE_URL ?? "";
   const by = new Map<string, typeof matched>();

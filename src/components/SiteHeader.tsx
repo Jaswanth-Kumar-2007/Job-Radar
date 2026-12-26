@@ -21,7 +21,7 @@ export default function SiteHeader() {
   const path = usePathname(), router = useRouter();
   const { user, ready, logout } = useUser();
   if (path === "/") return null; // the landing screen has its own full-screen chrome
-  const nav = user ? [["/dashboard", "Dashboard"], ["/jobs", "Jobs"], ["/watchlist", "Watchlist"], ["/insights", "Salaries"], ["/companies", "Companies"], ["/docs", "API"]] : [["/jobs", "Jobs"], ["/insights", "Salaries"], ["/companies", "Companies"], ["/docs", "API"], ["/status", "Status"]];
+  const nav = user ? [["/dashboard", "Dashboard"], ["/jobs", "Jobs"], ["/assistant", "Job finder"], ["/watchlist", "Watchlist"], ["/insights", "Salaries"], ["/companies", "Companies"], ["/docs", "API"]] : [["/jobs", "Jobs"], ["/assistant", "Job finder"], ["/insights", "Salaries"], ["/companies", "Companies"], ["/docs", "API"], ["/status", "Status"]];
   return (
     <header className="top">
       <div className="wrap nav">

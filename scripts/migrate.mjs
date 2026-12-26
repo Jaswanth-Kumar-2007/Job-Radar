@@ -27,6 +27,24 @@ async function inParallel(tasks) { // run up to CONC at once
 {
   const bs = new Set(await cols(B, "companies")), use = (await cols(A, "companies")).filter((c) => bs.has(c));
   const rows = (await A.query("select * from companies")).rows;
+  // Companies the source no longer has (renamed keys, old data) are removed from the target together with their jobs. Without this, an old row
+  // with the same ats+slug but another key makes the copy fail on the unique (ats, slug) index. Same safety as for jobs: never wipe over half
+  // of the target unless MIGRATE_FORCE_DELETE is set.
+  {
+    const keep = new Set(rows.map((r) => r.key));
+    const old = (await B.query("select key from companies")).rows.map((r) => r.key);
+    const stale = old.filter((k) => !keep.has(k));
+    if (stale.length && !rows.length) console.error("source has no companies: not removing anything from the target");
+    else if (stale.length > old.length * 0.5 && !process.env.MIGRATE_FORCE_DELETE) { console.error(`NOT removing ${stale.length} of ${old.length} old companies on the target: set MIGRATE_FORCE_DELETE=1 if it is really intended.`); process.exit(1); }
+    else for (let i = 0; i < stale.length; i += 200) {
+      const ks = stale.slice(i, i + 200), ph = ks.map((_, j) => `$${j + 1}`).join(",");
+      await B.query(`DELETE FROM job_sources WHERE job_id IN (SELECT id FROM jobs WHERE company_key IN (${ph}))`, ks);
+      await B.query(`DELETE FROM jobs WHERE company_key IN (${ph})`, ks);
+      await B.query(`DELETE FROM companies WHERE key IN (${ph})`, ks);
+    }
+    if (stale.length) console.log("old companies removed from the target", stale.length);
+  }
+
   const upd = use.filter((c) => c !== "key").map((c) => `${c}=EXCLUDED.${c}`).join(",");
   const tasks = []; for (let i = 0; i < rows.length; i += 100) { const chunk = rows.slice(i, i + 100); tasks.push(() => insertRows("companies", use, chunk, `ON CONFLICT (key) DO UPDATE SET ${upd}`)); }
   await inParallel(tasks);

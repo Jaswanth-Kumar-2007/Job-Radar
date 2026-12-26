@@ -28,7 +28,30 @@
 ![Landing page](docs/screenshots/01-landing.png)
 
 ## Contents
-[Screenshots](#screenshots) · [Features](#features) · [Tech stack](#tech-stack) · [Project layout](#project-layout) · [Architecture](#architecture) · [Database layout and failover](#database-layout-and-failover) · [Job lifecycle and cleanup](#job-lifecycle-and-cleanup) · [Admin panel](#admin-panel) · [Keeping updates running](#how-updates-are-kept-running) · [Free-tier budget](#free-tier-budget) · [Run locally](#run-locally) · [Deploy](#deploy) · [Configuration](#configuration) · [Sources](#sources) · [API](#api-open-cors--no-key) · [Reliability](#how-it-stays-reliable)
+
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [Project layout](#project-layout)
+- [Architecture](#architecture)
+- [Database layout and failover](#database-layout-and-failover)
+- [Job lifecycle and cleanup](#job-lifecycle-and-cleanup)
+- [Admin panel](#admin-panel)
+- [How updates are kept running](#how-updates-are-kept-running)
+  - [What each of the nine jobs does](#what-each-of-the-nine-jobs-does)
+  - [What runs after the nine jobs](#what-runs-after-the-nine-jobs)
+  - [Will it keep running for months?](#will-it-keep-running-for-months)
+  - [companies.md](#companiesmd)
+- [Company reviews, resume link, weekly email](#company-reviews-resume-link-weekly-email)
+- [Email (Resend) and analytics (PostHog)](#email-resend-and-analytics-posthog)
+- [Free-tier budget](#free-tier-budget)
+- [Run locally](#run-locally)
+- [Deploy](#deploy)
+- [Configuration](#configuration)
+- [How it stays reliable](#how-it-stays-reliable)
+- [Sources](#sources)
+- [API](#api-open-cors--no-key)
+- [License](#license)
 
 ## Screenshots
 | | |
@@ -215,6 +238,33 @@ Companies are scanned in **weekly rounds that repeat every 4 weeks**, counted fr
 | 4 | leftover | like week 2 |
 
 A company that fails is **not** retried in the same week: the next pass starts with it. The categories are never shown to users; they are stored as `companies.tier` and only set the scan order. Jobs first seen 28 days ago are removed, which is why every company gets a full pass at least every 14 days. The admin panel (Companies tab) shows the week, the pass, and per company: **scanned OK**, **issue** (with the actual error) or **not scanned** (never reached, or left off). If a whole run breaks, it is started again 12 hours later and only does what has not been tried this week.
+
+### What each of the nine jobs does
+"Fetch jobs" ([ingest.yml](.github/workflows/ingest.yml)) starts these nine jobs at the same time. They all read and write the same database. Each takes its own share of the companies, so no company is fetched twice.
+
+| # | Job | What it fetches | Share | What it does besides |
+|---|---|---|---|---|
+| 1 | **main** | Companies on plain JSON/HTML APIs (Greenhouse, Lever, Ashby, SmartRecruiters, listed pages, sitemaps and so on) | quarter 0 of 4 | The only job that also syncs the company list from `companies.md`, cleans up (removes closed and 28-day-old jobs), stamps "last run", and closes the round (`next_scan_at`) when nothing broke |
+| 2 | **api-1** | Same kind of companies as main | quarter 1 of 4 | Fetch only |
+| 3 | **api-2** | Same | quarter 2 of 4 | Fetch only |
+| 4 | **api-3** | Same | quarter 3 of 4 | Fetch only |
+| 5 | **workday-0** | Companies on Workday career sites (`*.myworkdayjobs.com`), slowly, 3 at a time, because Workday throttles quickly | third 0 of 3 | Fetch only |
+| 6 | **workday-1** | Workday | third 1 of 3 | Fetch only |
+| 7 | **workday-2** | Workday | third 2 of 3 | Fetch only |
+| 8 | **browser-0** | Companies whose job list only appears in a real browser (JavaScript pages). Installs Chromium (Playwright) | half 0 of 2 | Fetch only |
+| 9 | **browser-1** | Browser companies | half 1 of 2 | Fetch only |
+
+Why split like this: Workday needs a gentle pace and browser pages need Chromium, so they cannot share a job with the fast API companies. A job that fails does not stop the others (`fail-fast: false`). Each job stops starting new companies after 45 minutes and the rest is picked up by the next pass.
+
+Each company has one fetch type in the database, so it is fetched by exactly one kind of job. A company that is listed on more than one route (for example a company with both a Workday site and a browser page) is scanned through the one stored for it.
+
+### What runs after the nine jobs
+When all nine have finished, the tenth job, **logbook**, runs once:
+1. writes one line to [LOGBOOK.md](LOGBOOK.md) and saves the round summary for the admin panel;
+2. sends the **scan report** email to `ADMIN_ALERT_EMAIL` (falls back to `WEEKLY_REPORT_TO`), then the admin company report for the companies and skills picked in Admin and, only if `USER_EMAILS=on`, the user digests. If the scan report could not be sent, this step shows a warning with the reason;
+3. commits LOGBOOK.md.
+
+Then **Check schedule** starts **Sync standby database**, which copies the jobs from Neon to the TiDB standby.
 
 ### Will it keep running for months?
 Three independent things start the scan, and none of them depends on you doing anything:

@@ -1,56 +1,56 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { MultiSelect, type Opt } from "./MultiSelect";
 
 type Co = { key: string; name: string };
 type Saved = { settings: { enabled: boolean; to: string[]; companies: string[]; skills: string[]; lastSentAt?: string | null }; companies: Co[]; emailReady: boolean };
+type Lists = { companies: Co[]; skills: string[] };
 
-/** Admin tab: choose the companies and skills for the weekly email report, who receives it, and send one now. */
+/** Admin tab: pick the companies and skills (from dropdown lists) for the weekly email report, who receives it, and send one now. Every change is saved at once. */
 export function ReportTab() {
-  const [d, setD] = useState<Saved | null>(null), [err, setErr] = useState<string | null>(null), [msg, setMsg] = useState<string | null>(null), [busy, setBusy] = useState(false);
-  const [to, setTo] = useState(""), [skills, setSkills] = useState(""), [enabled, setEnabled] = useState(true), [picked, setPicked] = useState<Co[]>([]);
-  const [q, setQ] = useState(""), [found, setFound] = useState<Co[]>([]);
+  const [d, setD] = useState<Saved | null>(null), [lists, setLists] = useState<Lists | null>(null), [err, setErr] = useState<string | null>(null), [msg, setMsg] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  const [to, setTo] = useState(""), [skills, setSkills] = useState<string[]>([]), [enabled, setEnabled] = useState(true), [companies, setCompanies] = useState<string[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    fetch("/api/admin/report", { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error ?? "Failed"); return j as Saved; })
-      .then((j) => { setD(j); setTo(j.settings.to.join(", ")); setSkills(j.settings.skills.join(", ")); setEnabled(j.settings.enabled); setPicked(j.companies); }).catch((e) => setErr(e.message));
+    const get = async (u: string) => { const r = await fetch(u, { cache: "no-store" }); const j = await r.json(); if (!r.ok) throw new Error(j.error ?? "Failed"); return j; };
+    Promise.all([get("/api/admin/report"), get("/api/admin/report?options=1")]).then(([j, l]: [Saved, Lists]) => {
+      setD(j); setLists(l); setTo(j.settings.to.join(", ")); setSkills(j.settings.skills); setEnabled(j.settings.enabled); setCompanies(j.settings.companies);
+    }).catch((e) => setErr(e.message));
   }, []);
-  useEffect(() => {
-    if (q.trim().length < 2) { setFound([]); return; }
-    const t = setTimeout(() => fetch(`/api/admin/companies?q=${encodeURIComponent(q.trim())}`, { cache: "no-store" }).then((r) => r.json()).then((j) => setFound((j.companies ?? []).slice(0, 8))).catch(() => setFound([])), 250);
-    return () => clearTimeout(t);
-  }, [q]);
 
   const list = (s: string) => s.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
-  async function save() {
-    setBusy(true); setMsg(null);
-    const r = await fetch("/api/admin/report", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled, to: list(to), skills: list(skills), companies: picked.map((c) => c.key) }) }).catch(() => null);
-    setBusy(false); setMsg(r?.ok ? "Saved." : "Could not save."); 
+  async function save(next: { enabled: boolean; to: string; skills: string[]; companies: string[] }) {
+    setMsg("Saving…");
+    const r = await fetch("/api/admin/report", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: next.enabled, to: list(next.to), skills: next.skills, companies: next.companies }) }).catch(() => null);
+    setMsg(r?.ok ? "Saved." : "Could not save.");
   }
+  const cur = (o: Partial<{ enabled: boolean; to: string; skills: string[]; companies: string[] }>) => ({ enabled, to, skills, companies, ...o });
   async function sendNow() {
-    setBusy(true); setMsg(null);
-    await save();
+    setBusy(true);
+    await save(cur({}));
     const r = await fetch("/api/admin/report", { method: "POST" }).catch(() => null);
     const j = await r?.json().catch(() => null);
     setBusy(false); setMsg(j?.message ?? "Could not send.");
   }
   if (err) return <p className="muted">{err}</p>;
-  if (!d) return <p className="muted">Loading…</p>;
+  if (!d || !lists) return <p className="muted">Loading…</p>;
+  // companies that are saved but no longer in the list (disabled or not possible) stay selectable so they can be removed
+  const known = new Set(lists.companies.map((c) => c.key));
+  const coOpts: Opt[] = [...lists.companies, ...d.companies.filter((c) => !known.has(c.key))].map((c) => ({ value: c.key, label: c.name }));
+  const skOpts: Opt[] = [...new Set([...lists.skills, ...skills])].map((s) => ({ value: s, label: s }));
   return (
     <section>
-      <p className="muted small">Once a week, after the scan round, Job Radar emails the new jobs of the companies you pick below. Add skills to receive only jobs that mention them. {d.emailReady ? "" : "Email is not set up yet: add RESEND_API_KEY and EMAIL_FROM."}</p>
-      <label className="small"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> Send the weekly report</label>
+      <p className="muted small">Once a week, after the scan round, Job Radar emails the new jobs of the companies you pick below. Pick skills to receive only jobs that mention them. Choices are saved as soon as you make them. {d.emailReady ? "" : "Email is not set up yet: add RESEND_API_KEY and EMAIL_FROM."}</p>
+      <label className="small"><input type="checkbox" checked={enabled} onChange={(e) => { setEnabled(e.target.checked); save(cur({ enabled: e.target.checked })); }} /> Send the weekly report</label>
       <div style={{ margin: "10px 0" }}><label className="small">Send to (comma separated)</label><br />
-        <input aria-label="Report recipients" value={to} onChange={(e) => setTo(e.target.value)} style={{ width: "100%", maxWidth: 480 }} placeholder="you@example.com" /></div>
-      <div style={{ margin: "10px 0" }}><label className="small">Skills (comma separated, leave empty for every new job)</label><br />
-        <input aria-label="Required skills" value={skills} onChange={(e) => setSkills(e.target.value)} style={{ width: "100%", maxWidth: 480 }} placeholder="python, react, sql" /></div>
-      <div style={{ margin: "10px 0" }}><label className="small">Companies ({picked.length} chosen)</label><br />
-        <input aria-label="Search companies" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: "100%", maxWidth: 480 }} placeholder="Type a company name" />
-        {found.length > 0 && <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>{found.filter((f) => !picked.some((p) => p.key === f.key)).map((f) => <button key={f.key} className="btn" onClick={() => { setPicked([...picked, { key: f.key, name: f.name }]); setQ(""); }}>+ {f.name}</button>)}</div>}
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>{picked.map((p) => <button key={p.key} className="btn primary" title="Remove" onClick={() => setPicked(picked.filter((x) => x.key !== p.key))}>{p.name} ×</button>)}</div>
-      </div>
+        <input aria-label="Report recipients" value={to} onChange={(e) => { setTo(e.target.value); if (timer.current) clearTimeout(timer.current); const v = e.target.value; timer.current = setTimeout(() => save(cur({ to: v })), 800); }} style={{ width: "100%", maxWidth: 480 }} placeholder="you@example.com" /></div>
+      <div style={{ margin: "10px 0" }}><label className="small">Skills ({skills.length} chosen; none = every new job)</label>
+        <MultiSelect label="Skills" options={skOpts} value={skills} placeholder="Choose skills" onChange={(v) => { setSkills(v); save(cur({ skills: v })); }} /></div>
+      <div style={{ margin: "10px 0" }}><label className="small">Companies ({companies.length} chosen)</label>
+        <MultiSelect label="Companies" options={coOpts} value={companies} placeholder="Choose companies" onChange={(v) => { setCompanies(v); save(cur({ companies: v })); }} /></div>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <button className="btn primary" disabled={busy} onClick={save}>Save</button>
-        <button className="btn" disabled={busy || !picked.length} onClick={sendNow}>Send a report now</button>
+        <button className="btn" disabled={busy || !companies.length} onClick={sendNow}>Send a report now</button>
         {msg && <span className="small" role="status">{msg}</span>}
         {d.settings.lastSentAt && <span className="muted small">Last sent {new Date(d.settings.lastSentAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</span>}
       </div>
