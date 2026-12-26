@@ -2,7 +2,7 @@ name: Sync standby database
 # Mirrors the jobs database (Neon, Frankfurt) into the TiDB standby that the site reads from if Neon is down.
 # Repository secrets needed: JOBS_DATABASE_URL (primary jobs DB) and TIDB_FALLBACK_URL (the standby).
 #
-# When it runs: after a scrape has finished. "Check schedule" (schedule.yml, every 12 hours) and the keep-alive link on the website start it,
+# When it runs: right after every "Fetch jobs" run (its last job calls this workflow). "Check schedule" is the safety net: "Check schedule" (schedule.yml, every 12 hours) and the keep-alive link on the website start it,
 # and start it again 12 hours later if it failed. It has no schedule of its own because GitHub skipped it (a daily schedule never ran).
 # By hand: Run workflow. Tick "full" the first time to create the tables and copy everything.
 # The scraper now runs about once a week, so the normal copy takes everything changed in the last 200 hours (just over 8 days).
@@ -10,6 +10,9 @@ name: Sync standby database
 # are removed (it refuses if that would remove over half of them), and job_sources (the "also listed on" links) are copied. If the standby still
 # does not match afterwards the run fails, and "Check schedule" or the keep-alive link tries again after 12 hours.
 on:
+  workflow_call:                       # "Fetch jobs" calls this right after its logbook job, so every scan is followed by a copy
+    inputs:
+      full: { type: boolean, default: false }
   workflow_dispatch:
     inputs:
       full:

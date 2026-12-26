@@ -110,3 +110,9 @@ jobs:
           git commit -m "logbook: scan run ${{ github.run_id }}"
           for i in 1 2 3; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0; sleep 5; done
           echo "Could not push the logbook (branch protection or token permissions)."; exit 1
+  # After the logbook: copy the fresh jobs to the TiDB standby (same run, shown as the last box). If the copy fails, "Check schedule" tries again later.
+  standby:
+    needs: [ingest, logbook]
+    if: ${{ always() && needs.ingest.result != 'cancelled' }}
+    uses: ./.github/workflows/sync-standby.yml
+    secrets: inherit

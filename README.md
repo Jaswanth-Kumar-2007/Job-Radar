@@ -264,7 +264,7 @@ When all nine have finished, the tenth job, **logbook**, runs once:
 2. sends the **scan report** email to `ADMIN_ALERT_EMAIL` (falls back to `WEEKLY_REPORT_TO`), then the admin company report for the companies and skills picked in Admin and, only if `USER_EMAILS=on`, the user digests. If the scan report could not be sent, this step shows a warning with the reason;
 3. commits LOGBOOK.md.
 
-Then **Check schedule** starts **Sync standby database**, which copies the jobs from Neon to the TiDB standby.
+Finally the **standby** job calls **Sync standby database**, which copies the jobs from Neon to the TiDB standby, so every scan is followed by a copy in the same run. **Check schedule** is only the safety net: it starts the copy again if a scrape finished and no good copy followed.
 
 ### Will it keep running for months?
 Three independent things start the scan, and none of them depends on you doing anything:
