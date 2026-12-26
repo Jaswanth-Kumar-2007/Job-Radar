@@ -313,7 +313,7 @@ flowchart TD
 2. Optional: set `CRON_SECRET` on Vercel (any long random string). The endpoint then rejects calls without `Authorization: Bearer <secret>`.
 3. Vercel Cron needs no setup: it is declared in `vercel.json` and appears under Settings, Cron Jobs after a production deploy.
 4. cron-job.org: create an account, then **Create cronjob**.
-   - URL: `https://<your-site>/api/cron/keepalive`
+   - URL: `https://job-radar-lilac.vercel.app/api/cron/keepalive`
    - Schedule: every 1 hour
    - Request method: GET
    - If you set `CRON_SECRET`: Advanced, Headers, add `Authorization` = `Bearer <secret>`

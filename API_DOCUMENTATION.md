@@ -1,8 +1,8 @@
 # API documentation
 
-Free, read-only, no API key, CORS enabled for any origin. Fair use: about 120 requests per minute per IP. Replace `https://YOUR-SITE` with your deployment (the live page `/docs` has Copy buttons and fills in the address for you).
+Free, read-only, no API key, CORS enabled for any origin. Fair use: about 120 requests per minute per IP. If you run your own deployment, replace `https://job-radar-lilac.vercel.app` with its address (the live page `/docs` shows the address of the site you are on).
 
-Base URL: `https://YOUR-SITE/api/v1`
+Base URL: `https://job-radar-lilac.vercel.app/api/v1`
 
 ## Endpoints
 
@@ -24,31 +24,31 @@ Base URL: `https://YOUR-SITE/api/v1`
 **curl: search jobs**
 
 ```bash
-curl "https://YOUR-SITE/api/v1/jobs?category=hft&remote=1&closingWithinDays=30&sort=closing&limit=20"
+curl "https://job-radar-lilac.vercel.app/api/v1/jobs?category=hft&remote=1&closingWithinDays=30&sort=closing&limit=20"
 ```
 
 **curl: one job**
 
 ```bash
-curl "https://YOUR-SITE/api/v1/jobs/JOB_ID"
+curl "https://job-radar-lilac.vercel.app/api/v1/jobs/JOB_ID"
 ```
 
 **curl: companies**
 
 ```bash
-curl "https://YOUR-SITE/api/v1/companies?q=google&limit=10"
+curl "https://job-radar-lilac.vercel.app/api/v1/companies?q=google&limit=10"
 ```
 
 **curl: stats**
 
 ```bash
-curl "https://YOUR-SITE/api/v1/stats"
+curl "https://job-radar-lilac.vercel.app/api/v1/stats"
 ```
 
 **JavaScript (browser or Node 18+)**
 
 ```js
-const res = await fetch("https://YOUR-SITE/api/v1/jobs?q=software engineer&category=maang&limit=20");
+const res = await fetch("https://job-radar-lilac.vercel.app/api/v1/jobs?q=software engineer&category=maang&limit=20");
 if (!res.ok) throw new Error((await res.json()).error?.message ?? res.status);
 const { data, meta } = await res.json(); // meta: { total, page, limit, pages, stale }
 for (const job of data) console.log(job.title, "-", job.company.name, job.url);
@@ -59,7 +59,7 @@ for (const job of data) console.log(job.title, "-", job.company.name, job.url);
 ```python
 import requests
 
-r = requests.get("https://YOUR-SITE/api/v1/jobs", params={"q": "data engineer", "remote": 1, "limit": 20}, timeout=30)
+r = requests.get("https://job-radar-lilac.vercel.app/api/v1/jobs", params={"q": "data engineer", "remote": 1, "limit": 20}, timeout=30)
 r.raise_for_status()
 body = r.json()
 for job in body["data"]:
@@ -72,7 +72,7 @@ print(body["meta"])
 ```js
 let page = 1, all = [];
 while (true) {
-  const r = await fetch(`https://YOUR-SITE/api/v1/jobs?category=ai&limit=100&page=${page}`);
+  const r = await fetch(`https://job-radar-lilac.vercel.app/api/v1/jobs?category=ai&limit=100&page=${page}`);
   const { data, meta } = await r.json();
   all.push(...data);
   if (page >= meta.pages) break;
@@ -85,7 +85,7 @@ console.log(all.length, "jobs");
 **RSS feed (any reader)**
 
 ```text
-https://YOUR-SITE/api/v1/feed?category=hft&remote=1
+https://job-radar-lilac.vercel.app/api/v1/feed?category=hft&remote=1
 ```
 
 ## Response notes

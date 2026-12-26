@@ -1,10 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 /** A code block with a Copy button. {{BASE}} in the code is replaced by this site's address, so the copied example works as it is. */
 export default function CopyCode({ code, label }: { code: string; label?: string }) {
   const [done, setDone] = useState(false);
-  const [base, setBase] = useState("https://YOUR-SITE");
+  const [base, setBase] = useState("https://job-radar-lilac.vercel.app");
+  useEffect(() => { setBase(window.location.origin); }, []); // show the address of the site you are on (also on a copy of the project)
   const text = code.replaceAll("{{BASE}}", base);
   async function copy() {
     setBase(window.location.origin);
