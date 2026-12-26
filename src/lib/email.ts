@@ -1,10 +1,12 @@
 /** Sends one email through Resend (https://resend.com). Needs RESEND_API_KEY and EMAIL_FROM (an address on a domain verified in Resend, or onboarding@resend.dev for tests). */
-export const emailConfigured = () => !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+const DEFAULT_FROM = "Job Radar <onboarding@resend.dev>"; // Resend test sender: delivers only to the Resend account owner until a domain is verified
+export const emailFrom = () => process.env.EMAIL_FROM || DEFAULT_FROM;
+export const emailConfigured = () => !!process.env.RESEND_API_KEY;
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export async function sendMail(to: string | string[], subject: string, html: string): Promise<{ ok: boolean; error?: string }> {
-  const key = process.env.RESEND_API_KEY, from = process.env.EMAIL_FROM;
-  if (!key || !from) return { ok: false, error: "RESEND_API_KEY and EMAIL_FROM are not set" };
+  const key = process.env.RESEND_API_KEY, from = emailFrom();
+  if (!key) return { ok: false, error: "RESEND_API_KEY is not set" };
   try {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST", signal: AbortSignal.timeout(15000),

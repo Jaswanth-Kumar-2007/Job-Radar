@@ -89,6 +89,18 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           JOBS_DATABASE_URL: ${{ secrets.JOBS_DATABASE_URL }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - name: Send the emails (run report, admin company report, user weekly emails)
+        continue-on-error: true
+        run: npx tsx scripts/weekly-report.ts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JOBS_DATABASE_URL: ${{ secrets.JOBS_DATABASE_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          WEEKLY_REPORT_TO: ${{ secrets.WEEKLY_REPORT_TO }}
+          ADMIN_ALERT_EMAIL: ${{ secrets.ADMIN_ALERT_EMAIL }}
+          SITE_URL: ${{ secrets.SITE_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       - name: Commit the logbook
         run: |
           git config user.name "job-radar-bot"

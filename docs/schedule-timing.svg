@@ -11,36 +11,28 @@
   </defs>
   <rect width="1200" height="700" rx="24" fill="#f6f7fb"/>
   <text x="40" y="50" class="t">When fetching happens, and what each cron does</text>
-  <text x="40" y="76" class="s">Times are UTC (India time = UTC + 5:30). GitHub Actions runs the scrapers; Vercel and an optional ping only keep it alive.</text>
+  <text x="40" y="76" class="s">All times are India time (IST), UTC in brackets. First the clocks that start things, then what GitHub Actions runs. Vercel and the ping only keep it alive.</text>
 
-  <!-- 1. daily clock -->
+  <!-- 1. what runs first: the daily clock (India time) -->
   <rect x="40" y="96" width="1120" height="190" rx="14" class="box"/>
-  <text x="60" y="124" class="h">1. Every day: three small checks, one scan only when due</text>
+  <text x="60" y="124" class="h">1. What runs first, every day (India time, IST)</text>
   <line x1="80" y1="205" x2="1120" y2="205" stroke="#c9cfe0" stroke-width="3"/>
-  <g class="s">
-    <text x="72" y="232">00:00</text><text x="400" y="232">06:00</text><text x="715" y="232">12:00</text><text x="1030" y="232">18:00</text><text x="1095" y="232">24:00</text>
-  </g>
-  <!-- 02:37 -->
-  <circle cx="190" cy="205" r="9" fill="#3b2d7a"/>
-  <text x="120" y="172" class="b" style="font-weight:700">02:37 UTC</text><text x="120" y="190" class="s">GitHub "Check schedule"</text>
-  <text x="110" y="262" class="s">08:07 IST: is the weekly round due?</text>
-  <!-- 03:17 -->
-  <circle cx="251" cy="205" r="9" fill="#d9892b"/>
-  <text x="262" y="150" class="b" style="font-weight:700">03:17 UTC</text><text x="262" y="168" class="s">Vercel Cron (keepalive)</text>
-  <text x="262" y="186" class="s">did a run succeed in 8 days?</text>
-  <text x="230" y="262" class="s" style="fill:#a0620f">re-enables stopped workflows</text>
-  <!-- hourly ping -->
-  <g fill="#1f8a5b"><circle cx="330" cy="205" r="4"/><circle cx="410" cy="205" r="4"/><circle cx="490" cy="205" r="4"/><circle cx="570" cy="205" r="4"/><circle cx="650" cy="205" r="4"/><circle cx="730" cy="205" r="4"/></g>
-  <text x="440" y="150" class="b" style="font-weight:700">every hour (optional)</text><text x="440" y="168" class="s">cron-job.org calls the same keepalive link</text>
-  <text x="440" y="186" class="s">backup in case Vercel skips a day</text>
-  <!-- 14:37 -->
-  <circle cx="779" cy="205" r="9" fill="#3b2d7a"/>
-  <text x="790" y="172" class="b" style="font-weight:700">14:37 UTC</text><text x="790" y="190" class="s">GitHub "Check schedule"</text>
-  <text x="770" y="262" class="s">20:07 IST: second chance</text>
+  <g class="s"><text x="72" y="232">00:00</text><text x="332" y="232">06:00</text><text x="592" y="232">12:00</text><text x="852" y="232">18:00</text><text x="1092" y="232">24:00</text></g>
+  <g fill="#1f8a5b"><circle cx="150" cy="205" r="4"/><circle cx="193" cy="205" r="4"/><circle cx="237" cy="205" r="4"/><circle cx="280" cy="205" r="4"/><circle cx="323" cy="205" r="4"/><circle cx="367" cy="205" r="4"/><circle cx="500" cy="205" r="4"/><circle cx="540" cy="205" r="4"/><circle cx="580" cy="205" r="4"/><circle cx="620" cy="205" r="4"/><circle cx="660" cy="205" r="4"/><circle cx="700" cy="205" r="4"/><circle cx="740" cy="205" r="4"/><circle cx="780" cy="205" r="4"/><circle cx="820" cy="205" r="4"/><circle cx="860" cy="205" r="4"/></g>
+  <!-- 08:07 IST -->
+  <circle cx="432" cy="205" r="9" fill="#3b2d7a"/>
+  <text x="426" y="150" class="b" style="font-weight:700" text-anchor="end">08:07 IST</text><text x="426" y="168" class="s" text-anchor="end">GitHub "Check schedule" (02:37 UTC)</text><text x="426" y="186" class="s" text-anchor="end">asks: is the weekly round due?</text>
+  <!-- 08:47 IST -->
+  <circle cx="462" cy="205" r="9" fill="#d9892b"/>
+  <text x="470" y="150" class="b" style="font-weight:700">08:47 IST</text><text x="470" y="168" class="s">Vercel Cron keepalive (03:17 UTC)</text><text x="470" y="186" class="s">did a run succeed in 8 days? if not, restarts it</text>
+  <!-- 20:07 IST -->
+  <circle cx="952" cy="205" r="9" fill="#3b2d7a"/>
+  <text x="946" y="150" class="b" style="font-weight:700" text-anchor="end">20:07 IST</text><text x="946" y="168" class="s" text-anchor="end">GitHub "Check schedule" again</text><text x="946" y="186" class="s" text-anchor="end">(14:37 UTC): second chance</text>
+  <text x="500" y="262" class="s" style="fill:#1f6b49">green dots: optional hourly ping (cron-job.org) to the same keepalive link, a backup if Vercel skips a day</text>
 
   <!-- 2. one scan round -->
   <rect x="40" y="304" width="1120" height="170" rx="14" class="box"/>
-  <text x="60" y="332" class="h">2. When the round is due: one scan, up to 45 minutes, nine jobs at the same time</text>
+  <text x="60" y="332" class="h">2. Then in GitHub Actions: when the round is due, one scan of up to 45 minutes, nine jobs at the same time</text>
   <g>
     <rect x="70" y="350" width="130" height="34" rx="8" class="full"/><text x="82" y="372" class="w">main + api-1..3</text>
     <rect x="70" y="390" width="130" height="34" rx="8" class="left"/><text x="82" y="412" class="w">workday-0..2</text>
@@ -53,9 +45,9 @@
   <text x="228" y="440" class="s">(hard stop at 65 min). A company that fails is not retried this week.</text>
   <path d="M770 407 L810 407" class="ar"/>
   <rect x="815" y="372" width="320" height="70" rx="10" class="ok"/>
-  <text x="831" y="398" class="b" style="font-weight:700">Final job: logbook</text>
+  <text x="831" y="398" class="b" style="font-weight:700">Final job: logbook + email</text>
   <text x="831" y="418" class="s">writes the day, the number of companies fetched</text>
-  <text x="831" y="434" class="s">and the next scan date into LOGBOOK.md</text>
+  <text x="831" y="434" class="s">and the next scan date into LOGBOOK.md, then sends the weekly report email</text>
 
   <!-- 3. four week rotation -->
   <rect x="40" y="492" width="1120" height="190" rx="14" class="box"/>

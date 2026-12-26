@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import RunLoader from "@/components/RunLoader";
 import { ago } from "@/lib/format";
 import { UsersTab, CompaniesTab, JobsTab } from "@/components/AdminTables";
+import { ReportTab } from "@/components/AdminReport";
 
 type Src = { ats: string; sources: number; healthy: number; failing: number; jobs: number | null; last_success: string | null };
 type Prob = { key: string; name: string; ats: string; quarantined: boolean; consecutive_failures: number; last_error: string | null; last_success: string | null; next_attempt: string };
@@ -26,7 +27,7 @@ const inFuture = (s: string | null) => {
 const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "n/a");
 
 export default function AdminPanel() {
-  const [ov, setOv] = useState<Ov | null>(null), [err, setErr] = useState<string | null>(null), [msg, setMsg] = useState<string | null>(null), [busy, setBusy] = useState(false), [tab, setTab] = useState<"overview" | "users" | "companies" | "jobs">("overview");
+  const [ov, setOv] = useState<Ov | null>(null), [err, setErr] = useState<string | null>(null), [msg, setMsg] = useState<string | null>(null), [busy, setBusy] = useState(false), [tab, setTab] = useState<"overview" | "users" | "companies" | "jobs" | "report">("overview");
   const load = useCallback(() => fetch("/api/admin/overview", { cache: "no-store" }).then(async (r) => { if (!r.ok) throw new Error((await r.json()).error ?? "Failed"); return r.json(); }).then((j) => { setOv(j); setErr(null); }).catch((e) => setErr(e.message)), []);
   useEffect(() => { load(); const t = setInterval(load, 15_000); return () => clearInterval(t); }, [load]);
 
@@ -51,12 +52,13 @@ export default function AdminPanel() {
     <div className="admin">
       <h1>Admin</h1>
       <div className="tabs" role="tablist" style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0 16px" }}>
-        {(["overview", "users", "companies", "jobs"] as const).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} className={"btn" + (tab === t ? " primary" : "")} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>))}
+        {(["overview", "users", "companies", "jobs", "report"] as const).map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} className={"btn" + (tab === t ? " primary" : "")} onClick={() => setTab(t)}>{t === "report" ? "Weekly report" : t[0].toUpperCase() + t.slice(1)}</button>))}
       </div>
       {tab === "users" && <UsersTab />}
       {tab === "companies" && <CompaniesTab />}
       {tab === "jobs" && <JobsTab />}
+      {tab === "report" && <ReportTab />}
       {tab === "overview" && <>
       <div className="stats">
         <div className="stat"><b>{ov.worker.alive ? "Fetching now" : "Idle"}</b><span>scraper · last run {ago(ov.lastRun ?? ov.worker.lastHeartbeat)} · next fetch {inFuture(ov.nextFetch)}</span></div>

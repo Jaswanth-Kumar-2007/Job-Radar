@@ -10,3 +10,7 @@ node_modules
 
 # local live fetch status (not committed)
 /log.md
+!.env.vercel.example
+
+.vercel
+!.env.github.example

@@ -229,7 +229,7 @@ The round calendar is computed from the date of the first scan (`meta.scan_cycle
 
 ```mermaid
 flowchart TD
-  T["1. Check schedule (schedule.yml)<br/>GitHub Actions, every 12 hours<br/>02:37 and 14:37 UTC"] --> Q{"Is the weekly round due?<br/>(next_scan_at, or an admin forced a fetch)"}
+  T["1. Check schedule (schedule.yml)<br/>GitHub Actions, every 12 hours<br/>08:07 and 20:07 IST (02:37 and 14:37 UTC)"] --> Q{"Is the weekly round due?<br/>(next_scan_at, or an admin forced a fetch)"}
   Q -->|"no"| N(["Nothing to do"])
   Q -->|"a run is queued or running,<br/>or started in the last 6 hours"| N
   Q -->|"yes"| A["Fetch jobs (ingest.yml)<br/>3 parallel jobs, about 30 minutes"]
@@ -277,11 +277,20 @@ The Companies tab shows what the last runs did (fetched, failed, slowed down). *
 ## Email (Resend) and analytics (PostHog)
 Both are optional and off until their keys are set.
 
-**Resend** sends (1) a summary email to you after every scan run, and an alert when a run breaks or a fifth of the companies had an issue, and (2) deadline and watchlist emails to users who verified their address and opted in (that part needs a verification flow, which does not exist yet).
+**Resend** sends three kinds of email, all after a scan round and all in India time (IST):
+- **To the site owner** (`ADMIN_ALERT_EMAIL`): a neat report of the round: companies fetched, failures, jobs seen, open jobs, companies with an issue, the next scan date, and the first failing companies with their error. A separate warning goes out at once if a run breaks.
+- **To every user** at the address they log in with: a weekly email with the jobs that match the companies, roles and stack they chose in their profile (the same matches as the alerts in the website), plus deadline reminders and news from followed companies. Signup turns it on and sends a "confirm your email" link; nothing else is sent until the address is confirmed, and every email has a one-click "Stop these emails" link. At most one per 6 days.
+- **The admin company report** below.
 1. Create an API key at resend.com (API Keys, "Sending access") and put it in `.env` as `RESEND_API_KEY`. Never paste it into chat or commit it.
-2. `EMAIL_FROM`: an address on a domain verified in Resend (for a first test `onboarding@resend.dev` works).
+2. `EMAIL_FROM` (optional): an address on a domain verified in Resend. Empty means `Job Radar <onboarding@resend.dev>`, which Resend only delivers to the email address of your own Resend account; to email other people (users, other admin addresses) verify a domain in Resend.
 3. `ADMIN_ALERT_EMAIL`: your address (comma separated for several).
 4. Add the same three as GitHub repository secrets (`RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_ALERT_EMAIL`) so the scheduled scan can send, and on Vercel so the test button works. Check it with `POST /api/admin/test-email` as an admin.
+
+**Weekly report for the companies you pick.** In **Admin, Weekly report** the admin chooses companies, the skills that matter (for example `python, react`) and who receives the email. After each scan round the last GitHub Actions job (`scripts/weekly-report.ts`) emails the new jobs from those companies in the last 8 days, and when skills are set only the jobs that mention one of them, with the matched skills shown. It sends at most once per 6 days, and **Send a report now** sends one immediately. The default recipient is `WEEKLY_REPORT_TO`. The settings are stored in the database (`meta.weekly_report`), not in the code. With the `onboarding@resend.dev` test sender Resend only delivers to the email address of your own Resend account; to send to any other address, verify a domain in Resend and use an address on it as `EMAIL_FROM`.
+
+**Sentry** (error tracking, optional): create a project at sentry.io (platform Next.js), copy its DSN, and set `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN` on Vercel, then redeploy. Without the DSN nothing is sent. Page crashes and server errors are reported; no performance tracing and no personal data are sent.
+
+All variable names for Vercel are listed in [.env.vercel.example](.env.vercel.example) (names only, no values).
 
 **PostHog** records page views only (no session recording, no typed text, Do Not Track respected, nothing from `/admin`). In PostHog open Project settings, copy the Project API key (`phc_...`), and set `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST` (`https://eu.i.posthog.com` or `https://us.i.posthog.com`) in `.env` and on Vercel, then redeploy (they are baked in at build time). The key is public by design.
 

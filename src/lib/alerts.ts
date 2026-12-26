@@ -6,14 +6,14 @@ import { mapJob } from "./query";
  * onlyUnseen = only jobs found since the user last pressed "mark as read". Every row says whether it is new (isNew) the same way.
  * `unread` always counts the jobs found since then, whichever rows are returned.
  */
-export async function matchAlerts(userId: number, onlyUnseen: boolean, limit = 50) {
+export async function matchAlerts(userId: number, onlyUnseen: boolean, limit = 50, since?: Date) {
   const pr = (await pool.query(`SELECT * FROM user_prefs WHERE user_id=$1`, [userId])).rows[0];
   if (!pr) return { jobs: [], unread: 0, configured: false };
   const any = pr.roles.length + pr.skills.length + pr.companies.length + pr.categories.length > 0;
   if (!any) return { jobs: [], unread: 0, configured: false };
   const p: unknown[] = [], w: string[] = ["j.status='open'"], or: string[] = [];
   const add = (v: unknown) => `$${p.push(v)}`;
-  const seen = `${add(pr.alerts_seen_at)}::timestamptz`; // used by both queries below, so no parameter is left over
+  const seen = `${add(since ?? pr.alerts_seen_at)}::timestamptz`; // used by both queries below, so no parameter is left over
   if (pr.roles.length) or.push(`(${pr.roles.map((r: string) => `j.title ILIKE ${add(`%${r.replace(/[%_\\]/g, "\\$&")}%`)}`).join(" OR ")})`);
   if (pr.skills.length) or.push(`j.skills && ${add(pr.skills)}::text[]`);
   if (pr.companies.length) or.push(`j.company_key = ANY(${add(pr.companies)})`);

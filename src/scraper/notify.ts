@@ -69,28 +69,4 @@ export async function runNotifications() {
     dl = await insertNotifications(out);
   }
   if (watch + dl) log(`notifications: ${watch} watchlist, ${dl} deadline reminders`);
-  await sendEmails().catch((e) => log(`email: ${(e as Error).message}`));
-}
-
-/**
- * Email delivery (optional). Needs RESEND_API_KEY + EMAIL_FROM, and only goes to users whose address is verified
- * (users.email_verified, confirmed through the link in /api/me/email) and who opted in. It runs at the end of each weekly scan round,
- * so one email per week carries every matching job found in that round (8-day window).
- */
-async function sendEmails() {
-  const key = process.env.RESEND_API_KEY, from = process.env.EMAIL_FROM;
-  if (!key || !from) return;
-  const users = await pool.query(
-    `SELECT u.id, u.email, json_agg(json_build_object('id', n.id, 'title', n.title, 'body', n.body, 'url', n.url) ORDER BY n.created_at) items
-     FROM notifications n JOIN users u ON u.id = n.user_id JOIN user_prefs p ON p.user_id = u.id
-     WHERE n.emailed_at IS NULL AND n.created_at > now() - interval '8 days' AND u.email_verified
-       AND ((n.kind = 'deadline' AND p.remind_email) OR (n.kind = 'watch' AND p.watch_email))
-     GROUP BY u.id, u.email LIMIT 50`);
-  const site = process.env.SITE_URL ?? "";
-  for (const u of users.rows) {
-    const items = (u.items as { id: number; title: string; body: string; url: string }[]).slice(0, 20);
-    const html = `<h2>Your weekly Job Radar matches</h2><ul>${items.map((i) => `<li><a href="${site}${i.url}">${i.title.replace(/</g, "&lt;")}</a><br>${(i.body ?? "").replace(/</g, "&lt;")}</li>`).join("")}</ul>`;
-    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ from, to: u.email, subject: `Job Radar weekly: ${items.length} job${items.length > 1 ? "s" : ""} matching your alerts`, html }) });
-    if (r.ok) await pool.query(`UPDATE notifications SET emailed_at = now() WHERE id = ANY($1::bigint[])`, [items.map((i) => i.id)]);
-  }
 }
