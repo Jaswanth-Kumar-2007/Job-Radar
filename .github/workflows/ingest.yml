@@ -42,7 +42,7 @@ jobs:
           - { name: browser-0, role: worker, only: "browser", skip: "",                shard: "0/2", conc: "2", pw: true }
           - { name: browser-1, role: worker, only: "browser", skip: "",                shard: "1/2", conc: "2", pw: true }
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci --ignore-scripts
@@ -80,7 +80,7 @@ jobs:
     timeout-minutes: 10
     permissions: { contents: write }
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci --ignore-scripts
