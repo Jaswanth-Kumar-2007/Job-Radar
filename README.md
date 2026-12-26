@@ -1,5 +1,7 @@
 <p align="center"><img src="docs/banner.svg" alt="Job Radar" width="100%"></p>
 
+<p align="center"><img src="docs/workflows.svg" alt="Which GitHub workflow runs when, and how they connect: Check schedule, Fetch jobs with nine jobs, then the logbook job with the emails" width="100%"></p>
+
 <p align="center">
   <a href="https://job-radar-lilac.vercel.app"><img src="https://img.shields.io/badge/Live-job--radar--lilac.vercel.app-3B2D7A?style=for-the-badge" alt="Live site"></a>
   <img src="https://img.shields.io/badge/API-open%20%C2%B7%20no%20key-1F8A5B?style=for-the-badge" alt="Open API">
@@ -277,9 +279,9 @@ The Companies tab shows what the last runs did (fetched, failed, slowed down). *
 ## Email (Resend) and analytics (PostHog)
 Both are optional and off until their keys are set.
 
-**Resend** sends three kinds of email, all after a scan round and all in India time (IST):
+**Resend** sends these emails, all after a scan round and all in India time (IST). Only the first and third are on by default:
 - **To the site owner** (`ADMIN_ALERT_EMAIL`): a neat report of the round: companies fetched, failures, jobs seen, open jobs, companies with an issue, the next scan date, and the first failing companies with their error. A separate warning goes out at once if a run breaks.
-- **To every user** at the address they log in with: a weekly email with the jobs that match the companies, roles and stack they chose in their profile (the same matches as the alerts in the website), plus deadline reminders and news from followed companies. Signup turns it on and sends a "confirm your email" link; nothing else is sent until the address is confirmed, and every email has a one-click "Stop these emails" link. At most one per 6 days.
+- **To every user** (off by default: set `USER_EMAILS=on` on Vercel and in the GitHub secrets, and verify a domain in Resend) at the address they log in with: a weekly email with the jobs that match the companies, roles and stack they chose in their profile (the same matches as the alerts in the website), plus deadline reminders and news from followed companies. Signup turns it on and sends a "confirm your email" link; nothing else is sent until the address is confirmed, and every email has a one-click "Stop these emails" link. At most one per 6 days.
 - **The admin company report** below.
 1. Create an API key at resend.com (API Keys, "Sending access") and put it in `.env` as `RESEND_API_KEY`. Never paste it into chat or commit it.
 2. `EMAIL_FROM` (optional): an address on a domain verified in Resend. Empty means `Job Radar <onboarding@resend.dev>`, which Resend only delivers to the email address of your own Resend account; to email other people (users, other admin addresses) verify a domain in Resend.
@@ -334,7 +336,9 @@ Production runs on Vercel (website), GitHub Actions (scraper), Supabase, Neon an
 Docker alternative: `docker compose --profile full up -d --build` runs the database, web app and an always-on worker. `Dockerfile.web` and `Dockerfile.worker` work on any host with Postgres.
 
 ## Configuration
-Copy `.env.example`. The important settings:
+Copy `.env.example` for local use. For hosting, the variable **names** are listed in [.env.vercel.example](.env.vercel.example) (Vercel) and [.env.github.example](.env.github.example) (GitHub Secrets). Both hold names only: copy each to `.env.vercel` / `.env.github` (git-ignored), fill in the values there, and paste them into Vercel or GitHub. Never commit values.
+
+**Which database is which:** `DATABASE_URL` = accounts (Supabase), `JOBS_DATABASE_URL` = jobs (Neon), `JOBS_FALLBACK_URLS` = jobs standby (TiDB Cloud), `DATABASE_FALLBACK_URLS` = accounts standby. The scraper and the site must use the same `JOBS_DATABASE_URL`, so set it in both Vercel and GitHub Secrets. The **Sync standby database** workflow copies the jobs to the TiDB standby after a scrape (needs the `TIDB_FALLBACK_URL` secret). The important settings:
 
 | Variable | Meaning |
 |---|---|
@@ -346,6 +350,11 @@ Copy `.env.example`. The important settings:
 | `ADMIN_EMAILS`, `GITHUB_REPO`, `GITHUB_DISPATCH_TOKEN` | admin access and instant scraper start |
 | `GEMINI_API_KEY`, `AI_MODEL` | optional AI features |
 | `SITE_URL` | public URL |
+| `RESEND_API_KEY`, `EMAIL_FROM` | email through Resend; `EMAIL_FROM` is optional (default `Job Radar <onboarding@resend.dev>`, which only delivers to the Resend account owner) |
+| `ADMIN_ALERT_EMAIL`, `WEEKLY_REPORT_TO` | who gets the scan report and warnings, and who gets the admin company report |
+| `USER_EMAILS` | `on` turns on the weekly email to users (default off) |
+| `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` | PostHog analytics (public values, baked in at build time) |
+| `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | Sentry error tracking (server and browser) |
 
 ## How it stays reliable
 | Situation | Behaviour |
