@@ -1,7 +1,7 @@
 export type Ats =
   | "greenhouse" | "lever" | "ashby" | "smartrecruiters" | "workday" | "eightfold"
   | "amazon" | "janestreet" | "feed" | "web" | "browser" | "rss"
-  | "workable" | "remotive" | "arbeitnow" | "themuse" | "adzuna" | "jooble";
+  | "workable" | "oraclehcm" | "remotive" | "arbeitnow" | "themuse" | "adzuna" | "jooble";
 /** Aggregators list jobs of many employers; each job names its real company. */
 export const AGGREGATORS = ["remotive", "arbeitnow", "themuse", "adzuna", "jooble"] as const;
 

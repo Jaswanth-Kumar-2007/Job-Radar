@@ -5,16 +5,16 @@ import { storage, type Level } from "./storage";
  * Data retention: how long jobs stay in the database. One place, used by the scraper's cleanup, the admin panel and the docs.
  *
  *  1. Deadline passed            -> closed at once (hidden); deleted EXPIRED_GRACE_DAYS later. Such jobs are never re-added.
- *  2. Employer removed the job   -> closed (unseen for STALE_DAYS (10, longer than the weekly fetch), or missing from a complete scrape); deleted CLOSED_KEEP_DAYS after last seen.
- *  3. Maximum age (JOB_MAX_AGE_DAYS, default 30, 0 = off): a job is removed that many days after we first discovered it,
+ *  2. Employer removed the job   -> closed (unseen for STALE_DAYS (27, see below), or missing from a complete scrape); deleted CLOSED_KEEP_DAYS after last seen.
+ *  3. Maximum age (JOB_MAX_AGE_DAYS, default 28, 0 = off): a job is removed 28 days (minus 12 hours, so it never survives the 28th day) after we first discovered it,
  *     even if it is still listed. Its id is remembered (job_expiry) so the next scrape does not bring it back as "new".
  *  Jobs that a user saved or applied to are never deleted by any rule.
  */
 export const EXPIRED_GRACE_DAYS = 3;
 export const CLOSED_KEEP_DAYS = 30;
-export const STALE_DAYS = 10; // longer than the weekly fetch + one retry, so a company that is briefly unreachable does not lose its jobs
+export const STALE_DAYS = 27; // a company is scanned at least every 14 days (weekly plan, scanPlan.ts); 27 keeps its jobs through an unreachable stretch, just inside the 28-day limit
 export const policy = () => ({
-  maxAgeDays: Math.max(0, Math.floor(Number(process.env.JOB_MAX_AGE_DAYS ?? 30)) || 0),
+  maxAgeDays: Math.max(0, Math.floor(Number(process.env.JOB_MAX_AGE_DAYS ?? 28)) || 0),
   tombstoneDays: Math.max(30, Math.floor(Number(process.env.JOB_TOMBSTONE_DAYS ?? 180)) || 180),
   expiredGraceDays: EXPIRED_GRACE_DAYS, closedKeepDays: CLOSED_KEEP_DAYS, staleDays: STALE_DAYS,
 });
@@ -45,7 +45,7 @@ export async function runRetention(): Promise<CleanupResult> {
   if (P.maxAgeDays > 0) {
     for (let round = 0; round < 200; round++) { // up to 400k rows per run, in pages
       const page = (await pool.query(
-        `SELECT id, company_key FROM jobs WHERE first_seen < now() - interval '${P.maxAgeDays} days' AND NOT (id = ANY($1::text[])) LIMIT 2000`, [keep])).rows as { id: string; company_key: string }[];
+        `SELECT id, company_key FROM jobs WHERE first_seen < now() - interval '${P.maxAgeDays * 24 - 12} hours' AND NOT (id = ANY($1::text[])) LIMIT 2000`, [keep])).rows as { id: string; company_key: string }[];
       if (!page.length) break;
       await pool.query(
         `INSERT INTO job_expiry (id, company_key) SELECT * FROM unnest($1::text[], $2::text[]) ON CONFLICT (id) DO NOTHING`,
@@ -90,7 +90,7 @@ export async function retentionStats() {
             min(first_seen) FILTER (WHERE status='open') oldest_seen, max(first_seen) newest_seen
      FROM jobs`, (r) => r);
   const age = P.maxAgeDays > 0 ? await one(
-    `SELECT count(*) FILTER (WHERE first_seen < now() - interval '${P.maxAgeDays} days')::int due_now,
+    `SELECT count(*) FILTER (WHERE first_seen < now() - interval '${P.maxAgeDays * 24 - 12} hours')::int due_now,
             count(*) FILTER (WHERE first_seen >= now() - interval '${P.maxAgeDays} days' AND first_seen < now() - interval '${Math.max(0, P.maxAgeDays - 7)} days')::int next_7d,
             count(*) FILTER (WHERE first_seen >= now() - interval '${Math.max(0, P.maxAgeDays - 7)} days' AND first_seen < now() - interval '${Math.max(0, P.maxAgeDays - 14)} days')::int next_8_14d,
             count(*) FILTER (WHERE first_seen >= now() - interval '${Math.max(0, P.maxAgeDays - 14)} days' AND first_seen < now() - interval '${Math.max(0, P.maxAgeDays - 30)} days')::int next_15_30d

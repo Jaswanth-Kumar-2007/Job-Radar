@@ -154,7 +154,15 @@ export async function getStats() {
     (SELECT count(*)::int FROM jobs WHERE status='open' AND posted_at > now() - interval '24 hours') new_24h,
     (SELECT max(last_success) FROM companies) last_update`);
   const x = r.rows[0];
-  return { openJobs: x.open_jobs, companies: x.companies, jobsWithDeadline: x.with_deadline, newLast24h: x.new_24h, lastUpdate: x.last_update };
+  // Scan rotation for the banner: where we are in the 4-week plan and how many tracked companies are covered this round (no categories, no errors).
+  let scan = null;
+  try {
+    const { currentPlan } = await import("./scanPlan");
+    const plan = await currentPlan();
+    const c = (await pool.query(`SELECT count(*)::int tracked, count(*) FILTER (WHERE last_success >= $1)::int scanned FROM companies WHERE enabled AND NOT (categories @> ARRAY['aggregator']::text[])`, [plan.coverStart])).rows[0];
+    scan = { week: plan.weekInCycle, of: 4, pass: plan.kind, tracked: c.tracked, scanned: c.scanned, nextRound: plan.nextWeekStart };
+  } catch { /* banner is optional */ }
+  return { openJobs: x.open_jobs, companies: x.companies, jobsWithDeadline: x.with_deadline, newLast24h: x.new_24h, lastUpdate: x.last_update, scan };
 }
 
 /** Operational view: what is failing, quarantined, or stale. */
@@ -165,7 +173,7 @@ export async function getStatus() {
         count(*) FILTER (WHERE NOT quarantined AND consecutive_failures > 0)::int retrying,
         count(*) FILTER (WHERE last_success IS NOT NULL AND consecutive_failures = 0)::int healthy,
         count(*) FILTER (WHERE last_success IS NULL AND last_attempt IS NULL)::int pending,
-        count(*) FILTER (WHERE next_attempt <= now() AND enabled)::int due FROM companies WHERE enabled`),
+        count(*) FILTER (WHERE scan_force AND enabled)::int due FROM companies WHERE enabled`),
     pool.query(`SELECT key,name,ats,consecutive_failures,quarantined,last_error,last_attempt,last_success,next_attempt
                 FROM companies WHERE enabled AND (consecutive_failures > 0 OR last_error IS NOT NULL) ORDER BY quarantined, consecutive_failures DESC, name LIMIT 200`),
     pool.query(`SELECT k, updated_at FROM meta WHERE k IN ('worker_heartbeat','last_cron_run')`),

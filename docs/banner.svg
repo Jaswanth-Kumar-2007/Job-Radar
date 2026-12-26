@@ -3,9 +3,16 @@
   <rect width="1200" height="300" rx="28" fill="url(#g)"/>
   <g transform="translate(900 150)" fill="none" stroke="#9ee6c4" stroke-width="2">
     <circle r="40" opacity=".9"/><circle r="80" opacity=".6"/><circle r="120" opacity=".35"/><circle r="140" opacity=".15"/>
-    <path d="M0 0 L100 -90" stroke-width="3" stroke="#9ee6c4"/><circle cx="55" cy="-50" r="7" fill="#ffd166" stroke="none"/><circle cx="-60" cy="40" r="6" fill="#ff8fab" stroke="none"/><circle cx="25" cy="85" r="5" fill="#9ee6c4" stroke="none"/>
+    <!-- the radar line: a sweep that turns once every 4 seconds, with a fading trail -->
+    <g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="4s" repeatCount="indefinite"/>
+      <path d="M0 0 L140 0 A140 140 0 0 0 121 -70 Z" fill="#9ee6c4" opacity=".16" stroke="none"/>
+      <path d="M0 0 L140 0 A140 140 0 0 0 135 -36 Z" fill="#9ee6c4" opacity=".22" stroke="none"/>
+      <path d="M0 0 L140 0" stroke-width="3" stroke="#9ee6c4"/></g>
+    <circle cx="55" cy="-50" r="7" fill="#ffd166" stroke="none"><animate attributeName="opacity" values="1;.25;1" dur="4s" repeatCount="indefinite"/></circle>
+    <circle cx="-60" cy="40" r="6" fill="#ff8fab" stroke="none"><animate attributeName="opacity" values=".25;1;.25" dur="4s" repeatCount="indefinite"/></circle>
+    <circle cx="25" cy="85" r="5" fill="#9ee6c4" stroke="none"><animate attributeName="opacity" values="1;.25;1" dur="4s" begin="1.3s" repeatCount="indefinite"/></circle>
   </g>
   <text x="70" y="140" font-family="Segoe UI,Arial,sans-serif" font-size="82" font-weight="800" fill="#fff">Job Radar</text>
   <text x="74" y="195" font-family="Segoe UI,Arial,sans-serif" font-size="30" fill="#cfd6ff">Every job. One radar.</text>
-  <text x="74" y="240" font-family="Segoe UI,Arial,sans-serif" font-size="20" fill="#9aa6d8">2,000 company career sites · real deadlines · open API</text>
+  <text x="74" y="240" font-family="Segoe UI,Arial,sans-serif" font-size="20" fill="#9aa6d8">2,000+ company career sites · weekly scan rotation · real deadlines · open API</text>
 </svg>

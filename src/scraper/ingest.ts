@@ -12,6 +12,7 @@ import { HttpError, RateLimitError, isOffline, sleep } from "./http";
 import { AGGREGATORS, type Ats, type CompanyDef, type CompanyRow, type RawJob } from "./types";
 
 // ---- schedule policy ----------------------------------------------------------
+import { currentPlan, type ScanPlan } from "../lib/scanPlan";
 export const REFRESH_MIN = Number(process.env.REFRESH_MINUTES ?? 60);      // healthy companies: due again after this many minutes
 export const FAST_RETRY_MIN = Number(process.env.RETRY_MINUTES ?? 5);        // first failures: retry in 5 min
 const FAST_RETRIES = 3;                                                      // then exponential backoff...
@@ -35,8 +36,30 @@ export function capDesc(d?: string | null): string | null {
 const dataDir = path.resolve(process.cwd(), "data");
 const readJson = <T>(f: string, fallback: T): T => { try { return JSON.parse(fs.readFileSync(path.join(dataDir, f), "utf8")); } catch { return fallback; } };
 
+/** "ats:slug" ids listed under "## First category" in companies.md (the source of truth for priority). */
+/** "ats:slug" -> reason, for lines in companies.md marked `[not possible: reason]` (any category). */
+export function notPossible(): Map<string, string> {
+  let text = "";
+  try { text = fs.readFileSync(path.join(dataDir, "..", "companies.md"), "utf8"); } catch { return new Map(); }
+  const out = new Map<string, string>();
+  for (const line of text.split(/\r?\n/)) { const id = /`([a-z0-9_]+:[^`]+)`/i.exec(line)?.[1], why = /\[not possible:\s*([^\]]+)\]/i.exec(line)?.[1]; if (id && why) out.set(id, why.trim()); }
+  return out;
+}
+
+export function firstCategory(): Set<string> {
+  let text = "";
+  try { text = fs.readFileSync(path.join(dataDir, "..", "companies.md"), "utf8"); } catch { return new Set(); }
+  const out = new Set<string>(); let on = false;
+  for (const line of text.split(/\r?\n/)) {
+    if (/^##\s/.test(line)) on = /^##\s+first category/i.test(line);
+    else if (on) { const m = /`([a-z0-9_]+:[^`]+)`/i.exec(line); if (m) out.add(m[1]); }
+  }
+  return out;
+}
+
 export async function syncCompanies() {
-  const defs: CompanyDef[] = [...readJson<CompanyDef[]>("companies.json", []), ...readJson<CompanyDef[]>("curated.json", []), ...readJson<CompanyDef[]>("discovered.json", [])];
+  const defs: CompanyDef[] = [...readJson<CompanyDef[]>("companies.json", []), ...readJson<CompanyDef[]>("curated.json", []), ...readJson<CompanyDef[]>("discovered.json", []), ...readJson<CompanyDef[]>("listed.json", [])];
+  const first = firstCategory(), blocked = notPossible();
   const cats = readJson<Record<string, string[]>>("categories.json", {});
   const descs = readJson<Record<string, string>>("descriptions.json", {});
   const catOf = new Map<string, Set<string>>();
@@ -44,7 +67,7 @@ export async function syncCompanies() {
 
   // Skip when nothing changed since the last sync (an hourly run would otherwise do ~2000 sequential upserts over the network).
   // The fingerprint covers the definition files and which env-gated sources are currently enabled.
-  const sig = createHash("sha1").update(JSON.stringify([defs, cats, descs, defs.map((d) => !!(d.requiresEnv && process.env[d.requiresEnv]))])).digest("hex");
+  const sig = createHash("sha1").update(JSON.stringify([defs, cats, descs, [...first], [...blocked], defs.map((d) => !!(d.requiresEnv && process.env[d.requiresEnv]))])).digest("hex");
   const prev = (await pool.query(`SELECT v FROM meta WHERE k='companies_sync_sig'`)).rows[0]?.v;
   if (prev === sig && !process.env.FORCE_COMPANY_SYNC) { log(`companies unchanged (${defs.length} defined), sync skipped`); return; }
 
@@ -68,6 +91,10 @@ export async function syncCompanies() {
          description_source=CASE WHEN EXCLUDED.description IS NOT NULL THEN 'curated' ELSE companies.description_source END`,
       [key, name, slug, ats, [...merged], config, website ?? null, desc, desc ? "curated" : null, !(config.requiresEnv && !process.env[config.requiresEnv])]);
   }
+  // Priority (hidden from users): companies.md "First category" = 1, everything else = 2.
+  await pool.query(`UPDATE companies SET tier = CASE WHEN ats || ':' || slug = ANY($1::text[]) THEN 1 ELSE 2 END`, [[...first]]);
+  await pool.query(`UPDATE companies SET not_possible = NULL WHERE not_possible IS NOT NULL`);
+  for (const [id, why] of blocked) await pool.query(`UPDATE companies SET not_possible = $2 WHERE ats || ':' || slug = $1`, [id, why]);
   await setMeta("companies_sync_sig", sig);
   log(`companies synced: ${defs.length} defined, ${added} new`);
 }
@@ -228,29 +255,30 @@ async function ingestAggregator(c: CompanyRow, jobs: RawJob[], started: Date) {
 }
 
 async function recordSuccess(c: CompanyRow, open: number) {
-  const jitter = Math.floor(Math.random() * 6); // spread load so companies don't all fire at the same minute
   await pool.query(
-    `UPDATE companies SET consecutive_failures=0, last_error=NULL, quarantined=false, last_success=now(), first_scraped_at=COALESCE(first_scraped_at, now()), last_attempt=now(),
-       next_attempt=now() + ($2 || ' minutes')::interval, job_count=$3 WHERE key=$1`, [c.key, String((Number(c.config?.refreshMinutes) || REFRESH_MIN) + jitter), open]);
+    `UPDATE companies SET consecutive_failures=0, last_error=NULL, quarantined=false, last_success=now(), first_scraped_at=COALESCE(first_scraped_at, now()), last_attempt=now(), scan_force=false,
+       next_attempt=now() + ($2 || ' minutes')::interval, job_count=$3 WHERE key=$1`, [c.key, String(Number(c.config?.refreshMinutes) || 0), open]);
 }
 
 async function recordFailure(c: CompanyRow, e: unknown) {
   const msg = ((e as Error)?.message ?? String(e)).slice(0, 300);
   if (e instanceof RateLimitError) { // the API asked us to slow down: wait, don't penalise the company
     const mins = Math.max(10, Math.ceil(e.retryAfterMs / 60_000) + 2);
-    await pool.query(`UPDATE companies SET last_attempt=now(), last_error=$2, next_attempt=now() + ($3 || ' minutes')::interval WHERE key=$1`, [c.key, msg, String(mins)]);
+    await pool.query(`UPDATE companies SET last_error=$2, next_attempt=now() + ($3 || ' minutes')::interval WHERE key=$1`, [c.key, msg, String(mins)]); // last_attempt untouched: it is tried again later in this run
     return "rate-limited";
   }
   if (await isOffline()) { // our network is down, not the company's fault: don't penalize, retry soon
-    await pool.query(`UPDATE companies SET last_attempt=now(), next_attempt=now() + interval '2 minutes', last_error='offline: no internet connection' WHERE key=$1`, [c.key]);
+    await pool.query(`UPDATE companies SET next_attempt=now() + interval '2 minutes', last_error='offline: no internet connection' WHERE key=$1`, [c.key]);
     return "offline";
   }
   const dead = e instanceof HttpError && e.fatal;
   const f = c.consecutive_failures + 1;
-  const delay = dead ? DEAD_SLUG_RETRY_MIN : f <= FAST_RETRIES ? FAST_RETRY_MIN : Math.min(FAST_RETRY_MIN * 2 ** (f - FAST_RETRIES), MAX_BACKOFF_MIN);
+  // Companies on the weekly plan are not retried in the same week (the next pass puts them first). Live feeds (own refreshMinutes) keep the old back-off.
+  const weekly = !c.config?.refreshMinutes;
+  const delay = weekly ? 0 : dead ? DEAD_SLUG_RETRY_MIN : f <= FAST_RETRIES ? FAST_RETRY_MIN : Math.min(FAST_RETRY_MIN * 2 ** (f - FAST_RETRIES), MAX_BACKOFF_MIN);
   const quarantine = dead || f >= QUARANTINE_AFTER;
   await pool.query(
-    `UPDATE companies SET consecutive_failures=$2, last_error=$3, last_attempt=now(), quarantined=$4,
+    `UPDATE companies SET consecutive_failures=$2, last_error=$3, last_attempt=now(), quarantined=$4, scan_force=false,
        next_attempt=now() + ($5 || ' minutes')::interval WHERE key=$1`, [c.key, f, msg, quarantine, String(delay)]);
   return quarantine ? "quarantined" : "retry";
 }
@@ -282,12 +310,24 @@ export function scope(): { sql: string; args: unknown[] } {
   return { sql, args };
 }
 
+let planCache: { at: number; plan: ScanPlan } | null = null;
+async function planNow(): Promise<ScanPlan> {
+  if (!planCache || Date.now() - planCache.at > 60_000) planCache = { at: Date.now(), plan: await currentPlan() };
+  return planCache.plan;
+}
+
+/** Weekly plan (see lib/scanPlan.ts). A company is eligible when it was not scanned successfully since plan.coverStart and was not tried yet this week
+ *  (failures wait for the next pass), or when an admin forced it. Live feeds (own refreshMinutes) keep their short interval.
+ *  Order: forced first, then first category, then the company that has waited longest (never scanned = first). */
 async function claimDue(limit: number): Promise<CompanyRow[]> {
-  const sc = scope();
+  const sc = scope(), plan = await planNow();
+  const cover = `$${sc.args.length + 3}`, week = `$${sc.args.length + 4}`;
   const r = await withRetry(() => pool.query(
     `UPDATE companies SET next_attempt = now() + ($2 || ' minutes')::interval
-     WHERE key IN (SELECT key FROM companies WHERE enabled AND next_attempt <= now()${sc.sql} ORDER BY next_attempt LIMIT $1 FOR UPDATE SKIP LOCKED)
-     RETURNING key,name,slug,ats,categories,config,job_count,consecutive_failures`, [limit, String(LEASE_MIN), ...sc.args]));
+     WHERE key IN (SELECT key FROM companies WHERE enabled AND next_attempt <= now()${sc.sql}
+                     AND (not_possible IS NULL OR scan_force) AND ((config ? 'refreshMinutes') OR scan_force OR ((last_success IS NULL OR last_success < ${cover}::timestamptz) AND (last_attempt IS NULL OR last_attempt < ${week}::timestamptz)))
+                   ORDER BY scan_force DESC, tier, last_success NULLS FIRST, next_attempt LIMIT $1 FOR UPDATE SKIP LOCKED)
+     RETURNING key,name,slug,ats,categories,config,job_count,consecutive_failures`, [limit, String(LEASE_MIN), ...sc.args, plan.coverStart.toISOString(), plan.weekStart.toISOString()]));
   return r.rows;
 }
 
@@ -367,7 +407,7 @@ export async function pump(stop: { stopped: boolean }, exitWhenIdle = false) {
 
 /** One-shot: force every enabled company due now and process until none are left. */
 export async function ingestAllNow() {
-  await pool.query(`UPDATE companies SET next_attempt = now() WHERE enabled AND NOT quarantined`);
+  await pool.query(`UPDATE companies SET next_attempt = now(), scan_force = true WHERE enabled AND NOT quarantined`);
   await pump({ stopped: false }, true);
   await maintenance();
   const s = (await pool.query(`SELECT count(*) FILTER (WHERE last_error IS NOT NULL)::int failing, count(*) FILTER (WHERE quarantined)::int quarantined FROM companies`)).rows[0];

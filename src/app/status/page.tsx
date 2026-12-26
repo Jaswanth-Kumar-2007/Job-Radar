@@ -23,7 +23,7 @@ export default async function Status() {
         <table><thead><tr><th>Company</th><th>Source</th><th>State</th><th>Failures</th><th>Last error</th><th>Last OK</th><th>Next try</th></tr></thead>
           <tbody>{problems.map((p) => (
             <tr key={p.key}><td>{p.name}</td><td>{p.ats}</td><td>{p.quarantined ? "⛔ quarantined" : "🔁 retrying"}</td><td>{p.consecutive_failures}</td>
-              <td className="small">{p.last_error}</td><td>{ago(p.last_success)}</td><td>{new Date(p.next_attempt) > new Date() ? `in ${Math.max(1, Math.round((+new Date(p.next_attempt) - Date.now()) / 60000))}m` : "due"}</td></tr>))}</tbody></table>)}
+              <td className="small">{p.last_error}</td><td>{ago(p.last_success)}</td><td>first in the next pass</td></tr>))}</tbody></table>)}
     </>
   );
 }

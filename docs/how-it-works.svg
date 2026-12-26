@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img" aria-label="How the Job Radar scraper and its schedule work">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5b6478"/></marker>
+    <style>
+      text{font-family:Segoe UI,Arial,sans-serif;fill:#1f2a44}
+      .t{font-size:20px;font-weight:700}.s{font-size:14px;fill:#4a5368}.b{font-size:15px}
+      .box{fill:#fff;stroke:#c9cfe0;stroke-width:1.5}.hd{fill:#3b2d7a}.ok{fill:#e8f7ef;stroke:#1f8a5b}.warn{fill:#fff4e0;stroke:#d9892b}
+      .ar{stroke:#5b6478;stroke-width:2;fill:none;marker-end:url(#a)}
+    </style>
+  </defs>
+  <rect width="1200" height="760" rx="24" fill="#f6f7fb"/>
+  <text x="40" y="52" class="t" style="font-size:28px">How the scraper and the schedule work</text>
+  <text x="40" y="80" class="s">Everything runs on free services: GitHub Actions scrapes, Vercel serves the site, the database holds the jobs.</text>
+
+  <!-- triggers -->
+  <rect x="40" y="110" width="330" height="150" rx="14" class="box"/><rect x="40" y="110" width="330" height="34" rx="14" class="hd"/><text x="56" y="133" class="b" style="fill:#fff;font-weight:700">1. Who starts a scan</text>
+  <text x="56" y="168" class="s">GitHub "Check schedule": twice a day</text>
+  <text x="56" y="190" class="s">Vercel Cron: daily keep-alive link</text>
+  <text x="56" y="212" class="s">cron-job.org (optional): hourly</text>
+  <text x="56" y="240" class="s" style="font-weight:700">Starts only when the weekly round is due.</text>
+
+  <path d="M370 185 H430" class="ar"/>
+
+  <rect x="430" y="110" width="360" height="150" rx="14" class="box"/><rect x="430" y="110" width="360" height="34" rx="14" class="hd"/><text x="446" y="133" class="b" style="fill:#fff;font-weight:700">2. Nine jobs run in parallel</text>
+  <text x="446" y="168" class="s">4 for API sources (Greenhouse, Lever, Ashby, ...)</text>
+  <text x="446" y="190" class="s">3 for Workday (each machine has its own IP)</text>
+  <text x="446" y="212" class="s">2 with Chromium for browser-rendered sites</text>
+  <text x="446" y="240" class="s" style="font-weight:700">First category companies go first.</text>
+
+  <path d="M790 185 H850" class="ar"/>
+
+  <rect x="850" y="110" width="310" height="150" rx="14" class="box"/><rect x="850" y="110" width="310" height="34" rx="14" class="hd"/><text x="866" y="133" class="b" style="fill:#fff;font-weight:700">3. Database</text>
+  <text x="866" y="168" class="s">jobs, companies, scan state</text>
+  <text x="866" y="190" class="s">jobs older than 28 days are deleted</text>
+  <text x="866" y="212" class="s">website and open API read from here</text>
+  <text x="866" y="240" class="s" style="font-weight:700">Admin panel shows every company.</text>
+
+  <!-- 4-week plan -->
+  <text x="40" y="312" class="t">The 4-week rotation (counted from the day of the first scan)</text>
+  <g>
+    <rect x="40" y="330" width="270" height="130" rx="14" class="ok"/><text x="56" y="360" class="t">Week 1: full pass</text><text x="56" y="388" class="s">every company, first category first</text><text x="56" y="410" class="s">stops at the time budget; the rest</text><text x="56" y="432" class="s">is left for next week</text>
+    <rect x="330" y="330" width="270" height="130" rx="14" class="warn"/><text x="346" y="360" class="t">Week 2: leftover pass</text><text x="346" y="388" class="s">only what week 1 did not finish</text><text x="346" y="410" class="s">(failed or left off), first category</text><text x="346" y="432" class="s">first, then the second</text>
+    <rect x="620" y="330" width="270" height="130" rx="14" class="ok"/><text x="636" y="360" class="t">Week 3: full pass</text><text x="636" y="388" class="s">same as week 1</text>
+    <rect x="910" y="330" width="250" height="130" rx="14" class="warn"/><text x="926" y="360" class="t">Week 4: leftover pass</text><text x="926" y="388" class="s">same as week 2</text>
+    <path d="M310 395 H330 M600 395 H620 M890 395 H910" class="ar"/>
+    <path d="M1035 460 V490 H175 V470" class="ar" stroke-dasharray="6 5"/>
+    <text x="500" y="486" class="s" style="text-anchor:middle">then week 5 starts again like week 1</text>
+  </g>
+
+  <!-- per company -->
+  <text x="40" y="538" class="t">What happens to each company</text>
+  <rect x="40" y="556" width="1120" height="150" rx="14" class="box"/>
+  <rect x="64" y="580" width="250" height="60" rx="10" class="ok"/><text x="80" y="606" class="b" style="font-weight:700">Scanned OK</text><text x="80" y="627" class="s">jobs saved, counted this round</text>
+  <rect x="340" y="580" width="250" height="60" rx="10" class="warn"/><text x="356" y="606" class="b" style="font-weight:700">Issue</text><text x="356" y="627" class="s">real error shown; first next pass</text>
+  <rect x="616" y="580" width="250" height="60" rx="10" class="box"/><text x="632" y="606" class="b" style="font-weight:700">Not scanned</text><text x="632" y="627" class="s">left off by the time limit</text>
+  <rect x="892" y="580" width="250" height="60" rx="10" class="box" stroke-dasharray="5 4"/><text x="908" y="606" class="b" style="font-weight:700">Not possible</text><text x="908" y="627" class="s">no public feed; skipped, noted</text>
+  <text x="64" y="672" class="s">A failure is never retried in the same week. After every run a line is added to LOGBOOK.md: finish day, companies fetched, next scan.</text>
+  <text x="64" y="694" class="s">Weekly, matching jobs are emailed (Resend) to users who confirmed their address.</text>
+  <text x="40" y="740" class="s">Job Radar · open source · no paid services</text>
+</svg>

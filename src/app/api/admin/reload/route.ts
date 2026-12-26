@@ -11,7 +11,8 @@ export async function POST(req: Request) {
   if (!sameOrigin(req)) return Response.json({ error: "Bad origin." }, { status: 403 });
   if (!(await adminUser())) return Response.json({ error: "Admins only." }, { status: 403 });
   const b = await req.json().catch(() => ({})) as { scope?: string; source?: string; company?: string };
-  const reset = "next_attempt = now(), consecutive_failures = 0, quarantined = false, last_error = NULL";
+  // scan_force: scan these even if they were already covered this week. Their issue stays visible until the scan succeeds.
+  const reset = "next_attempt = now(), scan_force = true, consecutive_failures = 0, quarantined = false";
   try {
     let r;
     if (b.scope === "all") r = await pool.query(`UPDATE companies SET ${reset} WHERE enabled`);
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
     else if (b.scope === "source" && b.source) r = await pool.query(`UPDATE companies SET ${reset} WHERE enabled AND ats = $1`, [b.source]);
     else if (b.scope === "company" && b.company) r = await pool.query(`UPDATE companies SET ${reset} WHERE key = $1`, [b.company]);
     else return Response.json({ error: "Unknown scope." }, { status: 400 });
-    // The scraper runs on GitHub Actions (about weekly, started by the 12-hour check). Starting the workflow now makes "fetch now" immediate.
+    // The scraper runs on GitHub Actions (one round per week, started by the 12-hour check). Starting the workflow now makes "fetch now" immediate.
     // Needs GITHUB_REPO ("owner/name") and GITHUB_DISPATCH_TOKEN (fine-grained token: Actions read+write on that repo).
     let dispatched: boolean | null = null;
     const repo = process.env.GITHUB_REPO, token = process.env.GITHUB_DISPATCH_TOKEN;

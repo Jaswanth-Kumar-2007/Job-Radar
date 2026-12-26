@@ -67,7 +67,8 @@ export function UsersTab() {
 }
 
 type Run = { run: string; startedAt: string; finishedAt: string; fetched: number; failed: number; rateLimited: number; jobsSeen: number; minutes: number; stoppedByTimeBudget: boolean; failures: { name: string; ats: string; error: string }[] };
-type Sum = { total: number; healthy: number; failing: number; quarantined: number; never: number; disabled: number; fetched_7d: number };
+type Sum = { total: number; healthy: number; failing: number; quarantined: number; never: number; disabled: number; fetched_7d: number; scanned: number; issue: number; not_scanned: number; not_possible: number };
+type Plan = { weekNo: number; weekInCycle: number; kind: "full" | "leftover"; weekStart: string; nextWeekStart: string; coverStart: string };
 const stamp = (s: string) => new Date(s).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** Lists the companies a scraper run fetched OK. Loads on first open, with a filter box. */
@@ -94,10 +95,10 @@ function FetchedList({ run }: { run: string }) {
     </details>);
 }
 
-type C = { key: string; name: string; ats: string; enabled: boolean; quarantined: boolean; consecutive_failures: number; last_error: string | null; last_success: string | null; next_attempt: string; job_count: number; website: string | null };
+type C = { not_possible: string | null; scan_state: "scanned" | "issue" | "not-scanned" | "not-possible"; key: string; name: string; ats: string; enabled: boolean; quarantined: boolean; consecutive_failures: number; last_error: string | null; last_success: string | null; next_attempt: string; job_count: number; website: string | null };
 export function CompaniesTab() {
   const [q, setQ] = useState(""), [ats, setAts] = useState(""), [state, setState] = useState("all");
-  const { data, err, busy, act, page, setPage, load } = useList<{ companies: C[]; ats: { ats: string; n: number }[]; summary: Sum; runs: Run[] }>("/api/admin/companies", { q, ats, state });
+  const { data, err, busy, act, page, setPage, load } = useList<{ companies: C[]; ats: { ats: string; n: number }[]; summary: Sum; runs: Run[]; plan: Plan | null; lastRound: { finishedAt: string; fetched: number; scanned: number; tracked: number; issues: number; notPossible: number; openJobs: number; nextScan: string } | null }>("/api/admin/companies", { q, ats, state });
   const [msg, setMsg] = useState<string | null>(null), [starting, setStarting] = useState(false);
   async function fetchNow(scope: "all" | "failing" | "company", company?: string) {
     if (scope === "all" && !confirm("Fetch every company now? It can take up to an hour.")) return;
@@ -116,17 +117,22 @@ export function CompaniesTab() {
     <div className="stat" role="button" tabIndex={0} style={{ cursor: "pointer", outline: state === filter ? "2px solid currentColor" : undefined }} title="Show these companies"
       onClick={() => setState(state === filter ? "all" : filter)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setState(state === filter ? "all" : filter); }}>
       <b className={bad && value ? "urgent" : ""}>{n(value)}</b><span>{label}</span></div>);
-  const status = (c: C) => (!c.enabled ? "disabled" : c.quarantined ? "quarantined" : c.consecutive_failures > 0 ? "failed, will retry" : c.last_success ? "fetched OK" : "not fetched yet");
+  // Per company, for this scan round: scanned OK / issue (the real error is shown) / not scanned at all (never reached, or left off by the time limit).
+  const status = (c: C) => (!c.enabled ? "disabled" : c.scan_state === "not-possible" ? "not possible" : c.scan_state === "issue" ? (c.quarantined ? "issue (set aside)" : "issue: tried first next pass") : c.scan_state === "scanned" ? "scanned OK" : c.last_success ? "not scanned this round" : "not scanned at all yet");
+  const pl = data?.plan;
   return (
     <div className="card">
       <h2>Companies</h2>
-      <p className="muted small">Every company is fetched automatically about once a week. One that fails is tried again after 11 hours, then less and less often. To fetch sooner, use the buttons below.</p>
+      <p className="muted small">One scan round per week, repeating every 4 weeks: weeks 1 and 3 scan every company that is still due, weeks 2 and 4 only finish what the week before did not get done (the ones with an issue first). A company with an issue is not retried the same week. To fetch sooner, use the buttons below.</p>
+      {pl && <p className="small"><b>Week {pl.weekInCycle} of 4</b> (scan round {pl.weekNo}, {pl.kind === "full" ? "full pass" : "leftover pass"}). This round started {day(pl.weekStart)}; the next one starts {day(pl.nextWeekStart)}.</p>}
+      {data?.lastRound && <p className="small">Logbook: the last scan run finished {day(data.lastRound.finishedAt)} and fetched <b>{n(data.lastRound.fetched)}</b> companies ({n(data.lastRound.scanned)} of {n(data.lastRound.tracked)} scanned this round, {n(data.lastRound.issues)} with an issue, {n(data.lastRound.notPossible)} not possible). {n(data.lastRound.openJobs)} open jobs. Next scan: {day(data.lastRound.nextScan)}. The same lines are in LOGBOOK.md on GitHub.</p>}
       {sm && (
         <div className="stats">
-          {tile(sm.healthy, "fetched OK", "healthy")}
-          {tile(sm.failing, "failed, will retry", "failing", true)}
+          {tile(sm.scanned, "scanned OK this round", "scanned")}
+          {tile(sm.issue, "issue (see the error)", "issue", true)}
+          {tile(sm.not_scanned, "not scanned this round", "not-scanned")}
+          {tile(sm.not_possible, "not possible (no public feed)", "not-possible")}
           {tile(sm.quarantined, "quarantined (set aside)", "quarantined", true)}
-          {tile(sm.never, "not fetched yet", "never")}
           {tile(sm.disabled, "disabled", "disabled")}
           <div className="stat"><b>{n(sm.fetched_7d)}</b><span>fetched in the last 7 days (of {n(sm.total)})</span></div>
         </div>)}
@@ -158,7 +164,7 @@ export function CompaniesTab() {
           <option value="">All sources</option>{data?.ats.map((a) => <option key={a.ats} value={a.ats}>{a.ats} ({a.n})</option>)}
         </select>
         <select className="input" value={state} onChange={(e) => setState(e.target.value)} style={{ maxWidth: 200 }}>
-          <option value="all">Any state</option><option value="healthy">Fetched OK</option><option value="failing">Failed, will retry</option><option value="quarantined">Quarantined</option><option value="never">Not fetched yet</option><option value="disabled">Disabled</option>
+          <option value="all">Any state</option><option value="scanned">Scanned OK this round</option><option value="issue">Issue (error shown)</option><option value="not-scanned">Not scanned this round</option><option value="not-possible">Not possible</option><option value="quarantined">Quarantined</option><option value="disabled">Disabled</option>
         </select>
       </div>
       {err && <p className="banner warn">{err}</p>}
@@ -168,7 +174,7 @@ export function CompaniesTab() {
             <tbody>{data.companies.map((c) => (
               <tr key={c.key}>
                 <td>{c.website ? <a href={c.website} target="_blank" rel="noreferrer">{c.name}</a> : c.name}</td><td>{c.ats}</td><td>{n(c.job_count)}</td>
-                <td className={c.quarantined || c.consecutive_failures > 0 ? "urgent" : ""}>{status(c)}</td><td>{c.last_success ? ago(c.last_success) : "never"}</td><td className="small">{c.last_error ?? ""}</td>
+                <td className={c.scan_state === "issue" ? "urgent" : ""}>{status(c)}</td><td>{c.last_success ? ago(c.last_success) : "never"}</td><td className="small">{c.not_possible ? `not possible: ${c.not_possible}` : c.last_error ?? (c.enabled && c.scan_state === "not-scanned" ? "none, not reached yet" : "")}</td>
                 <td style={{ whiteSpace: "nowrap" }}>
                   <button className="btn" disabled={busy || !c.enabled} onClick={() => fetchNow("company", c.key)}>Fetch now</button>{" "}
                   <button className="btn" disabled={busy} onClick={() => act({ action: c.enabled ? "disable" : "enable", key: c.key })}>{c.enabled ? "Disable" : "Enable"}</button>

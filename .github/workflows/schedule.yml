@@ -1,6 +1,7 @@
 name: Check schedule
 # The one place that decides when the scraper runs. It wakes up every 12 hours, looks, and starts "Fetch jobs" (ingest.yml) only when it is due:
-#   - a company is due: this is the weekly fetch, and also the retry of companies that failed (they become due again 11 hours later);
+#   - the weekly scan round is due (meta next_scan_at, set when a round finished without errors), or an admin pressed "Fetch now" (companies.scan_force);
+#     a run that failed as a whole does not set next_scan_at, so it is started again 12 hours later;
 #   - or, if the database cannot be reached from here, no successful "Fetch jobs" run in the last 164 hours (6 days 20 hours).
 # It never starts a second run while one is queued or running, or if one was started in the last 6 hours.
 # It also starts "Sync standby database" when a scrape has finished since the last good copy (and again 12 hours after a failed copy).
@@ -41,9 +42,9 @@ jobs:
           elif [ -n "$newest" ] && [ "$(hours_since "$newest")" -lt 6 ]; then note "Fetch jobs: a run started less than 6 hours ago. Nothing to do."
           else
             due=""
-            if [ -n "${DB_URL:-}" ]; then due=$(timeout 60 psql "$DB_URL" -tAX -c "SELECT count(*) FROM companies WHERE enabled AND next_attempt <= now()" 2>/dev/null | tr -d '[:space:]'); fi
+            if [ -n "${DB_URL:-}" ]; then due=$(timeout 60 psql "$DB_URL" -tAX -c "SELECT (SELECT count(*) FROM companies WHERE enabled AND scan_force) + (CASE WHEN COALESCE((SELECT v FROM meta WHERE k='next_scan_at')::timestamptz, '-infinity') <= now() THEN 1 ELSE 0 END)" 2>/dev/null | tr -d '[:space:]'); fi
             if [[ "$due" =~ ^[0-9]+$ ]]; then
-              [ "$due" -gt 0 ] && reason="$due companies are due (weekly fetch or retry of failed ones)" || note "Fetch jobs: no company is due. Nothing to do."
+              [ "$due" -gt 0 ] && reason="the weekly scan round is due (or a manual fetch was requested)" || note "Fetch jobs: no company is due. Nothing to do."
             else
               note "Fetch jobs: could not read the database from here, using the run history instead."
               if [ -z "$last_ok" ]; then reason="no successful run found"

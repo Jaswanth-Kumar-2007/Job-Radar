@@ -74,9 +74,12 @@ src/components/    UI: job cards, filters, dashboard, admin panel, loading anima
 src/lib/           database router and failover, auth, Redis, retention rules, queries, recommendations
 src/scraper/       adapters per career-site type, HTTP rate limiter, browser scraping, ingest and notifications
 scripts/           cron-run (one scheduled pass), migrate (database copy), make-admin, discover, db tools
-data/              curated companies, categories, descriptions, discovered boards
+data/              curated companies, categories, descriptions, discovered boards, listed.json (companies from the two careers directories)
+companies.md       the company list in two categories: the first is scanned first (see below)
+LOGBOOK.md         one line per scan run, written by the workflow: finish day, companies fetched, next scan
+
 docs/              banner and screenshots
-.github/workflows/ schedule.yml (checks every 12 hours what is due), ingest.yml (the scrape, about weekly), sync-standby.yml (copy to the standby after a scrape)
+.github/workflows/ schedule.yml (checks every 12 hours what is due), ingest.yml (the scrape, one round per week), sync-standby.yml (copy to the standby after a scrape)
 ```
 
 ## Architecture
@@ -162,10 +165,10 @@ The database cleans itself so it stays small. All rules live in [`src/lib/retent
 stateDiagram-v2
   [*] --> Open: discovered by a scrape
   Open --> Closed: deadline passed
-  Open --> Closed: employer removed it, or not seen for 10 days
+  Open --> Closed: employer removed it, or not seen for 27 days
   Closed --> Deleted: 3 days after the deadline
   Closed --> Deleted: 30 days after last seen
-  Open --> Deleted: 30 days after first discovered (max age)
+  Open --> Deleted: 28 days after first discovered (max age)
   Deleted --> [*]
   Open --> Open: saved or applied jobs are never deleted
 ```
@@ -173,8 +176,8 @@ stateDiagram-v2
 | Rule | What happens |
 |---|---|
 | **Deadline passed** | Hidden immediately, deleted 3 days later. Jobs with an already-passed deadline are never stored again. |
-| **Employer removed the job** | Closed when it disappears from a complete scrape or is unseen for 10 days; deleted 30 days after it was last seen. |
-| **Maximum age** (`JOB_MAX_AGE_DAYS`, default 30, `0` turns it off) | A job is removed 30 days after we first discovered it, even if still listed. Its id is remembered for `JOB_TOMBSTONE_DAYS` (180) so it does not come back as a "new" job. |
+| **Employer removed the job** | Closed when it disappears from a complete scrape or is unseen for 27 days; deleted 30 days after it was last seen. |
+| **Maximum age** (`JOB_MAX_AGE_DAYS`, default 28, `0` turns it off) | A job is removed 28 days (cut-off 27.5 days, so none survives the 28th day) after we first discovered it, even if still listed. Its id is remembered for `JOB_TOMBSTONE_DAYS` (180) so it does not come back as a "new" job. |
 | **Saved or applied jobs** | Never deleted by any rule. |
 
 Because the very first scrape finds every job at once, all of those jobs reach the age limit on the same day, so expect a large drop then. The admin panel shows this forecast ahead of time.
@@ -187,15 +190,46 @@ Because the very first scrape finds every job at once, all of those jobs reach t
 | **Overview** | Scraper status (fetching now or idle, last run, when the next fetch is expected), companies fetched OK and failed, which database is serving. **Fetch data now** marks every source as due and starts the scraper workflow on GitHub immediately (needs `GITHUB_REPO` and `GITHUB_DISPATCH_TOKEN`; otherwise the next 12-hour check picks it up). Also "retry failing only", per-source fetch, and the problems list with the last error. |
 | **Overview, Data retention** | The rules above, open and closed counts, jobs with real deadlines, jobs closing this week, database size, a 30-day removal forecast, the last cleanup result and a **Run cleanup now** button. |
 | **Users** | Search accounts, see joined date, last login, saved, applied and followed counts. Make or remove admin, sign a user out everywhere, delete an account. |
-| **Companies** | How many companies were **fetched OK**, **failed** (and will be retried), quarantined, not fetched yet or disabled (click a number to list them), and a **Last fetch run** box: how many companies that run fetched, how many failed and why, how many asked us to slow down, jobs seen and minutes taken, plus the earlier runs. Fetching is automatic, about weekly; **Fetch all now** and **Retry the failed ones now** are there for when you want it sooner. Below that, every tracked company with source, job count, state and last error: filter by source or state, fetch one now, enable or disable. |
+| **Companies** | The current week of the 4-week plan, and how many companies were **scanned OK** this round, have an **issue** (the real error is shown) or were **not scanned** (never reached or left off) (click a number to list them), and a **Last fetch run** box: how many companies that run fetched, how many failed and why, how many asked us to slow down, jobs seen and minutes taken, plus the earlier runs. Fetching is automatic, one round per week; **Fetch all now** and **Retry the failed ones now** are there for when you want it sooner. Below that, every tracked company with source, job count, state and last error: filter by source or state, fetch one now, enable or disable. |
 | **Jobs** | Search any job by title or company, close, reopen or delete it. A deleted job is remembered so the scraper does not add it back. |
 
 ## How updates are kept running
-Every company is fetched **about once a week**. If a company fails, it is tried again 11 hours later, and the whole fetch is started again 12 hours after a failed run. GitHub's own schedule is often late and sometimes skipped, so two layers watch each other and only one place decides when to start.
+
+<p align="center"><img src="docs/how-it-works.svg" alt="How the scraper and the schedule work: triggers, nine parallel jobs, the database, the 4-week rotation and the four states of a company" width="100%"></p>
+
+<p align="center"><img src="docs/schedule-timing.svg" alt="Fetch timing: the twice-daily check, the Vercel and hourly keep-alive calls, one scan round of nine jobs, and the 4-week rotation" width="100%"></p>
+
+**In plain words.** A cron job on GitHub Actions wakes up twice a day and asks the database one question: is this week's scan round due? If yes it starts nine scraper jobs at the same time. Each job takes companies from the database (first category first), downloads their public job lists, and saves the jobs. A job older than 28 days is deleted. When all jobs end, one more job writes a line into [LOGBOOK.md](LOGBOOK.md) and updates the admin panel: the day the scan finished, how many companies were fetched, and the day of the next scan. Vercel Cron and an optional hourly ping watch GitHub and restart the scan if it ever stops (for example when GitHub switches a schedule off after 60 days).
+
+**Companies that cannot be scanned.** Some companies publish no public job feed, or block automated requests. They are marked in [companies.md](companies.md) with `[not possible: reason]` after their name (71 of the 150 first-category companies at the last full check: bot blocks, removed pages, or JavaScript-only sites with no feed or sitemap). The scan skips them (an admin can still force one) and the admin panel lists them as "not possible" instead of showing the same error every week.
+
+Companies are scanned in **weekly rounds that repeat every 4 weeks**, counted from the day of the first scan:
+
+| Week | Pass | Who is scanned |
+|---|---|---|
+| 1 | full | every company not yet scanned this week: first category first, then second, until the run's time budget ends. The rest are left off |
+| 2 | leftover | only what week 1 did not get done (it failed, or was left off): first category first, then second |
+| 3 | full | like week 1 |
+| 4 | leftover | like week 2 |
+
+A company that fails is **not** retried in the same week: the next pass starts with it. The categories are never shown to users; they are stored as `companies.tier` and only set the scan order. Jobs first seen 28 days ago are removed, which is why every company gets a full pass at least every 14 days. The admin panel (Companies tab) shows the week, the pass, and per company: **scanned OK**, **issue** (with the actual error) or **not scanned** (never reached, or left off). If a whole run breaks, it is started again 12 hours later and only does what has not been tried this week.
+
+### Will it keep running for months?
+Three independent things start the scan, and none of them depends on you doing anything:
+1. **GitHub Actions `schedule.yml`** checks twice a day whether the weekly round is due. GitHub switches scheduled workflows off after 60 days without repository activity.
+2. **Vercel Cron** (`vercel.json`, daily) calls `/api/cron/keepalive`, which asks GitHub whether a run succeeded in the last 8 days. If not, it **re-enables** the switched-off workflows and starts the scan. This is what brings the schedule back after the 60-day switch-off.
+3. **cron-job.org** (optional, hourly) calls the same link, in case Vercel's daily call is skipped.
+
+The round calendar is computed from the date of the first scan (`meta.scan_cycle_start`), so a missed week does not break the 4-week pattern: the next run simply works on whatever week it is. Setup needed for this to work: `GITHUB_REPO` and `GITHUB_DISPATCH_TOKEN` on Vercel (fine-grained token, Actions read and write). The token expires on the date you chose when you created it, so set a long expiry and renew it before then; without a valid token layer 2 and 3 do nothing and only layer 1 is left. Check `/api/cron/keepalive` once a month: `action: "fresh"` means all is well, `"no-token"` or `"failed"` means the token needs attention.
+
+### companies.md
+[companies.md](companies.md) lists every company in two categories. The **First category** (150 companies from the careers directories, mostly large employers, quant firms and well-known startups) is read by the scraper and gets scanned first; every company not listed there is in the second category. To promote a company, add a line ``- Name — `ats:slug` `` under "First category". New companies that were not in the database yet are defined in `data/listed.json`. Some of them use a sitemap (`sitemap` and `linkPattern` in the definition: the scraper reads the job pages the site lists and takes their JobPosting data; this is how ABB, Cisco, BlackRock and Bank of America are fetched). Others use the generic `web` source, which only works for sites that publish job data in their HTML; the admin panel shows the error for the ones that do not work yet.
+
+ GitHub's own schedule is often late and sometimes skipped, so two layers watch each other and only one place decides when to start.
 
 ```mermaid
 flowchart TD
-  T["1. Check schedule (schedule.yml)<br/>GitHub Actions, every 12 hours<br/>02:37 and 14:37 UTC"] --> Q{"Is any company due?<br/>weekly fetch, or a failed one after 11 hours"}
+  T["1. Check schedule (schedule.yml)<br/>GitHub Actions, every 12 hours<br/>02:37 and 14:37 UTC"] --> Q{"Is the weekly round due?<br/>(next_scan_at, or an admin forced a fetch)"}
   Q -->|"no"| N(["Nothing to do"])
   Q -->|"a run is queued or running,<br/>or started in the last 6 hours"| N
   Q -->|"yes"| A["Fetch jobs (ingest.yml)<br/>3 parallel jobs, about 30 minutes"]
@@ -214,11 +248,11 @@ flowchart TD
 
 `ingest.yml` and `sync-standby.yml` have no schedule of their own. Earlier, `ingest.yml` ran on its own schedule while the keep-alive link also started it, so when GitHub delayed its schedule the data was fetched twice in a row, and the daily standby copy never ran at all because GitHub skipped it.
 
-**How "about weekly" and "tried again" work** (settings in `ingest.yml`)
-- A company fetched OK is due again after 6.75 days (`REFRESH_MINUTES=9720`), so the check made a week later finds it due. A manual fetch moves that date too, so nothing is fetched twice.
-- A company that fails is due again after 11 hours (`RETRY_MINUTES=660`), so the next 12-hour check starts a run for it. That retry run is short: it only fetches the companies that are due. After three failures the wait doubles each time, up to a week (`MAX_BACKOFF_MINUTES=10080`). After ten in a row the company is quarantined, which only means it is shown separately; it is still tried about weekly.
-- A run where more companies failed than succeeded (a sign of a network or blocking problem) ends as **failed** in GitHub, and the next check starts a new run 12 hours later.
-- The check asks the jobs database one tiny question ("how many companies are due?"). That wakes Neon for a few minutes twice a day. If the database cannot be reached from GitHub, the check uses GitHub's run history instead and starts a run when none succeeded in the last 164 hours (6 days 20 hours). It needs the repository secret `JOBS_DATABASE_URL` (or `DATABASE_URL` if you use one database).
+**How the weekly rounds work** (settings in `ingest.yml`; the plan itself is `src/lib/scanPlan.ts`)
+- A round is one week long, counted from the first scan (`meta.scan_cycle_start`). A company counts as scanned for the round when its last successful fetch is newer than the round's cover date: the start of this week in a full pass, the start of last week in a leftover pass. A manual fetch of one company counts too.
+- A company that fails is not tried again in the same week. It keeps its error (shown in the admin panel) and is first in line in the next pass. Live feeds with their own `refreshMinutes` (Remotive, Arbeitnow, ...) keep their short interval. After ten failures in a row the company is quarantined, which only means it is shown separately; it is still tried in every pass.
+- A run where more companies failed than succeeded (a sign of a network or blocking problem) ends as **failed** in GitHub; it does not close the round (`meta.next_scan_at`), so the next check starts a new run 12 hours later, which only does what has not been tried this week. A manual "Fetch now" never closes the round.
+- The check asks the jobs database one tiny question ("is the round due, or did an admin force a fetch?"). That wakes Neon for a few minutes twice a day. If the database cannot be reached from GitHub, the check uses GitHub's run history instead and starts a run when none succeeded in the last 164 hours (6 days 20 hours). It needs the repository secret `JOBS_DATABASE_URL` (or `DATABASE_URL` if you use one database).
 
 `/api/cron/keepalive` is safe to call as often as you like. It reads GitHub's own run history, so the ping never wakes the jobs database. It does nothing if a run succeeded within the last 8 days (`KEEPALIVE_STALE_MINUTES=11520`), if a run is already queued or in progress, or if it started one in the last 20 minutes (12 hours after a failed run). Otherwise it re-enables the workflow and starts it. It also starts the standby copy when one is due, and switches "Check schedule" back on if GitHub turned it off after 60 idle days. It answers with JSON such as `{"action":"fresh","ageMinutes":2100,"standby":"up-to-date"}`; the other actions are `dispatched`, `running`, `recent-dispatch`, `no-token` and `failed`.
 
@@ -234,6 +268,22 @@ flowchart TD
    - Enable "Save responses" while testing, and run it once with **Test run**; you should see `"action":"fresh"` or `"dispatched"`.
 
 The Companies tab shows what the last runs did (fetched, failed, slowed down). **Fetch data now** on the Overview tab, or **Fetch all now** on the Companies tab, starts a run immediately.
+
+## Company reviews, resume link, weekly email
+- **Ratings and reviews:** every company page has a 1 to 5 star rating with a breakdown and written reviews (`/api/v1/companies/{key}/reviews`). Logged-in users write one review per company and can edit or delete it; reviewers show as first name only; admins can remove a review.
+- **Resume:** jobs and the footer link to the resume builder. Set `NEXT_PUBLIC_RESUME_BUILDER_URL` to its live address (default: its GitHub repository).
+- **Weekly matching jobs by email (Resend):** at the end of each weekly scan round, users who confirmed their email (Profile, "Send the confirmation link") and switched on the option get one email with the matching jobs found that round. The scan timing is unchanged: weeks 1 and 3 scan everything, weeks 2 and 4 retry what failed, jobs older than 28 days are deleted.
+
+## Email (Resend) and analytics (PostHog)
+Both are optional and off until their keys are set.
+
+**Resend** sends (1) a summary email to you after every scan run, and an alert when a run breaks or a fifth of the companies had an issue, and (2) deadline and watchlist emails to users who verified their address and opted in (that part needs a verification flow, which does not exist yet).
+1. Create an API key at resend.com (API Keys, "Sending access") and put it in `.env` as `RESEND_API_KEY`. Never paste it into chat or commit it.
+2. `EMAIL_FROM`: an address on a domain verified in Resend (for a first test `onboarding@resend.dev` works).
+3. `ADMIN_ALERT_EMAIL`: your address (comma separated for several).
+4. Add the same three as GitHub repository secrets (`RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_ALERT_EMAIL`) so the scheduled scan can send, and on Vercel so the test button works. Check it with `POST /api/admin/test-email` as an admin.
+
+**PostHog** records page views only (no session recording, no typed text, Do Not Track respected, nothing from `/admin`). In PostHog open Project settings, copy the Project API key (`phc_...`), and set `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST` (`https://eu.i.posthog.com` or `https://us.i.posthog.com`) in `.env` and on Vercel, then redeploy (they are baked in at build time). The key is public by design.
 
 ## Free-tier budget
 The monthly allowances of free plans decide the schedule. The scraper runs **about once a week** (one run of about 30 minutes, plus short retry runs for the companies that failed), not hourly.
@@ -264,7 +314,7 @@ Production runs on Vercel (website), GitHub Actions (scraper), Supabase, Neon an
 
 | Workflow | Schedule | Purpose |
 |---|---|---|
-| `schedule.yml` | every 12 hours | decides what is due: starts `ingest.yml` (weekly, or 11 hours after a failure) and `sync-standby.yml` (after a scrape) |
+| `schedule.yml` | every 12 hours | decides what is due: starts `ingest.yml` (once per weekly round, or 12 hours after a failed run) and `sync-standby.yml` (after a scrape) |
 | `ingest.yml` | started by the check, the keep-alive link or the admin's "Fetch data now" | scrape sources, close and delete old jobs, create notifications; runs as 3 parallel jobs (below) |
 
 **Parallel scraping.** One run is split over three GitHub jobs, each on its own machine and IP address: **main** (every source except Workday, plus company sync, cleanup, notifications and the "last run" stamp), **workday-0** and **workday-1** (half of the Workday companies each). Workday limits requests per IP, so spreading them over two IPs and pacing them through one shared gate (`WORKDAY_GAP_MS`) cuts the HTTP 429 errors and finishes sooner. Jobs claim companies through database leases, so none is fetched twice. The work split is set with `ONLY_ATS`, `SKIP_ATS` and `SHARD` (for example `0/2`) in `scripts/cron-run.ts`'s environment; with none of them set, one process does everything, as before.
@@ -291,8 +341,8 @@ Copy `.env.example`. The important settings:
 ## How it stays reliable
 | Situation | Behaviour |
 |---|---|
-| Healthy company | refreshed about weekly on GitHub (`REFRESH_MINUTES=9720`); every 60 minutes for the local worker |
-| Fetch fails | on GitHub: retried after 11 hours (3 times), then the wait doubles up to a week. Local worker: 5 minutes, then up to 24 hours |
+| Healthy company | scanned in the weekly rounds (weeks 1 and 3 full, weeks 2 and 4 leftovers); live feeds on their own interval |
+| Fetch fails | not retried the same week; first in the next pass (the local worker follows the same plan). The error is shown in the admin panel |
 | 10 failures in a row, or 404 | **quarantined** (set aside, re-checked later); listed on `/status` and in the admin panel with the error |
 | Board suddenly returns 0 jobs | treated as a failure; existing jobs are not wiped |
 | Your internet is down | detected; companies are not penalised, retry in 2 minutes |
@@ -313,6 +363,8 @@ Add a company in `data/curated.json`; categories in `data/categories.json`; desc
 **Known limitation:** some Workday tenants answer HTTP 429 to automated requests from certain networks. They retry automatically and are listed in the admin panel.
 
 ## API (open, CORS `*`, no key)
+Full reference with copy-and-paste examples (curl, JavaScript, Python): [API_DOCUMENTATION.md](API_DOCUMENTATION.md), and the live page `/docs` with a Copy button on every example.
+
 `/api/v1/jobs` accepts comma-separated multi-values for `category`, `level`, `employment`, `workMode`, `skill`, `source`, `domain` and `company`, plus `region`, `salaryMin`, `salaryCurrency`, `view` (`new`, `posted24`, `posted7`, `updated`, `internships`, `closing`) and `sort` (`newest`, `discovered`, `updated`, `closing`, `salary`).
 Other endpoints: `/api/v1/jobs/{id}`, `/api/v1/companies`, `/api/v1/companies/{key}`, `/api/v1/insights`, `/api/v1/dashboard`, `/api/v1/stats`, `/api/v1/feed` (RSS), `/api/v1/openapi`, `/api/health`. Interactive docs at `/docs`.
 

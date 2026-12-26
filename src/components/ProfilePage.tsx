@@ -117,7 +117,9 @@ export default function ProfilePage() {
             <button type="button" className={`tgl ${p.remindInapp ? "on" : ""}`} onClick={() => upd({ remindInapp: !p.remindInapp })}>{p.remindInapp && <Icon name="check" size={13} />}Deadline reminders</button>
             <button type="button" className={`tgl ${p.watchInapp ? "on" : ""}`} onClick={() => upd({ watchInapp: !p.watchInapp })}>{p.watchInapp && <Icon name="check" size={13} />}Followed-company jobs</button>
           </div>
-          <p className="muted small">Email delivery isn’t active yet (it needs a verified email address and an email provider), so reminders appear in the bell and in the list on the right.</p>
+          <EmailStatus />
+          <div className="toggles"><button type="button" className={`tgl ${p.watchEmail ? "on" : ""}`} onClick={() => upd({ watchEmail: !p.watchEmail })}>{p.watchEmail && <Icon name="check" size={13} />}Weekly matching jobs by email</button>
+            <button type="button" className={`tgl ${p.remindEmail ? "on" : ""}`} onClick={() => upd({ remindEmail: !p.remindEmail })}>{p.remindEmail && <Icon name="check" size={13} />}Deadline reminders by email</button></div>
         </div>
 
         <div className="row"><button className="btn primary" onClick={save} disabled={saving === "saving"}>{saving === "saving" ? "Saving…" : "Save preferences"}</button>
@@ -142,5 +144,24 @@ export default function ProfilePage() {
           </div>))}</div>
       </section>
     </div>
+  );
+}
+
+/** Email status: verified or not, with a button that sends the confirmation link. Emails go out once a week, after the scan round. */
+function EmailStatus() {
+  const [st, setSt] = useState<{ verified: boolean; configured: boolean } | null>(null), [msg, setMsg] = useState("");
+  useEffect(() => { fetch("/api/me/email", { cache: "no-store" }).then((r) => r.json()).then(setSt).catch(() => {}); }, []);
+  async function send() {
+    setMsg("Sending…");
+    const j = await fetch("/api/me/email", { method: "POST" }).then((r) => r.json()).catch(() => ({ error: "Network problem." }));
+    setMsg(j.ok ? "Check your inbox for the confirmation link." : j.error ?? "Could not send.");
+  }
+  if (!st) return null;
+  return (
+    <p className="muted small">
+      {st.verified ? "✓ Your email is confirmed. Matching jobs are emailed once a week, right after the scan, if you switch the options below on."
+        : st.configured ? <>Your email is not confirmed yet, so no emails are sent. <button type="button" className="link" onClick={send}>Send the confirmation link</button> {msg}</>
+        : "Email delivery is not set up on this server (the site owner needs a Resend key). Alerts appear in the bell meanwhile."}
+    </p>
   );
 }

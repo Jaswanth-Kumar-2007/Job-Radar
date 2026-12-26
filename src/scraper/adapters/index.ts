@@ -182,10 +182,39 @@ const rss: Adapter = {
 const web: Adapter = { fetchJobs: scrapeCareerSite };
 const browser: Adapter = { async fetchJobs(c, ctx) { return (await import("../browser")).scrapeWithBrowser(c, ctx); } };
 
-export const adapters: Record<Ats, Adapter> = { greenhouse, lever, ashby, smartrecruiters, workday, eightfold, amazon, janestreet, feed, web, browser, rss, workable, remotive, arbeitnow, themuse, adzuna, jooble };
+
+/** Oracle Fusion HCM "Candidate Experience" career sites (Oracle, JPMorgan, Texas Instruments, American Express, KPMG, ...). Public JSON, no key. */
+const oraclehcm: Adapter = {
+  async fetchJobs(c, ctx) {
+    const { host, site } = c.config as { host: string; site: string };
+    const base = `https://${host}/hcmRestApi/resources/latest`;
+    const out: RawJob[] = []; let total = Infinity;
+    for (let offset = 0; offset < Math.min(total, 2000); offset += 24) {
+      const j = await getJson<{ items: { TotalJobsCount: number; requisitionList: any[] }[] }>(
+        `${base}/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList.secondaryLocations&finder=findReqs;siteNumber=${site},facetsList=NONE,limit=24,offset=${offset},sortBy=POSTING_DATES_DESC`);
+      const it = j.items?.[0]; total = it?.TotalJobsCount ?? 0;
+      const list = it?.requisitionList ?? [];
+      if (!list.length) break;
+      for (const x of list) out.push({ externalId: String(x.Id), title: x.Title, location: x.PrimaryLocation ?? null, url: `https://${host}/hcmUI/CandidateExperience/en/sites/${site}/job/${x.Id}`, postedAt: d(x.PostedDate), description: x.ShortDescriptionStr ? stripHtml(String(x.ShortDescriptionStr)).slice(0, MAX_DESC) : null });
+    }
+    let n = 0; // full text only for jobs we do not have yet, capped per run
+    for (const r of out) {
+      if (ctx.known.has(r.externalId) || n >= 40) continue;
+      try {
+        const dj = await getJson<{ items: any[] }>(`${base}/recruitingCEJobRequisitionDetails?expand=all&onlyData=true&finder=ById;Id="${r.externalId}",siteNumber=${site}`);
+        const t = dj.items?.[0]; const txt = stripHtml([t?.ExternalDescriptionStr, t?.ExternalQualificationsStr, t?.ExternalResponsibilitiesStr].filter(Boolean).join("\n"));
+        if (txt.length > 100) r.description = txt.slice(0, MAX_DESC);
+      } catch { /* keep the short text */ }
+      n++; await sleep(250);
+    }
+    return { jobs: out, complete: out.length >= total || out.length >= 2000 ? out.length >= total : false };
+  },
+};
+
+export const adapters: Record<Ats, Adapter> = { greenhouse, lever, ashby, smartrecruiters, workday, eightfold, amazon, janestreet, feed, web, browser, rss, workable, oraclehcm, remotive, arbeitnow, themuse, adzuna, jooble };
 
 /** Max simultaneous fetches per adapter type (politeness + resource limits). */
 export const CONCURRENCY: Record<Ats, number> = {
-  greenhouse: 8, lever: 6, ashby: 6, smartrecruiters: 4, workday: 3, eightfold: 1, amazon: 1, janestreet: 1, feed: 2, web: 2, browser: 1, rss: 2, workable: 4, remotive: 1, arbeitnow: 1, themuse: 1, adzuna: 1, jooble: 1,
+  greenhouse: 8, lever: 6, ashby: 6, smartrecruiters: 4, workday: 3, eightfold: 1, amazon: 1, janestreet: 1, feed: 2, web: 2, browser: 1, rss: 2, workable: 4, oraclehcm: 2, remotive: 1, arbeitnow: 1, themuse: 1, adzuna: 1, jooble: 1,
 };
 export type { CompanyRow };

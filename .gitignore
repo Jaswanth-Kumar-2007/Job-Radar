@@ -7,3 +7,6 @@ node_modules
 !.env.example
 
 *.tsbuildinfo
+
+# local live fetch status (not committed)
+/log.md

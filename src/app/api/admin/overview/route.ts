@@ -14,7 +14,7 @@ export async function GET() {
       pool.query(`SELECT ats, count(*)::int sources, count(*) FILTER (WHERE consecutive_failures=0 AND NOT quarantined AND last_success IS NOT NULL)::int healthy,
                          count(*) FILTER (WHERE consecutive_failures>0 OR quarantined)::int failing, sum(job_count)::int jobs, max(last_success) last_success
                   FROM companies WHERE enabled GROUP BY ats ORDER BY jobs DESC NULLS LAST`),
-      pool.query(`SELECT count(*)::int n FROM companies WHERE enabled AND next_attempt <= now()`),
+      pool.query(`SELECT count(*)::int n FROM companies WHERE enabled AND scan_force`),
       pool.query(`SELECT count(*)::int n FROM users`),
       retentionStats(),
       metaTime("last_cron_run"),

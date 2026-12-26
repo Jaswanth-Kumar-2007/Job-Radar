@@ -20,7 +20,7 @@ Failover is automatic and per database: after a connection failure the site answ
 - **GitHub repository secrets**: `DATABASE_URL`, `JOBS_DATABASE_URL`, `TIDB_FALLBACK_URL` (optional: `MUSE_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `JOOBLE_API_KEY`).
 - **Admin "Fetch data now" starts the scraper instantly** when Vercel has `GITHUB_REPO` (`owner/name`) and `GITHUB_DISPATCH_TOKEN`. Create the token under GitHub > Settings > Developer settings > Fine-grained tokens: repository access = this repo only, permission **Actions: Read and write**. Without them the button still marks sources as due and the next 12-hour check ("Check schedule") starts the fetch.
 - **Self-healing scraper:** see the "How updates are kept running" section of the README (the "Check schedule" workflow every 12 hours starts a weekly fetch, and a retry 12 hours after a failure; the keep-alive link, called by a daily Vercel Cron and by cron-job.org every hour, is the backup when GitHub skips a check; it needs `GITHUB_REPO` and `GITHUB_DISPATCH_TOKEN` on Vercel).
-- **Retention:** `JOB_MAX_AGE_DAYS` (default 30; set it on Vercel and in `ingest.yml`; `0` disables the age cap) and `JOB_TOMBSTONE_DAYS` (default 180). See the "Job lifecycle" section of the README. The admin panel shows the rules, counts and a removal forecast.
+- **Retention:** `JOB_MAX_AGE_DAYS` (default 28; set it on Vercel and in `ingest.yml`; `0` disables the age cap) and `JOB_TOMBSTONE_DAYS` (default 180). See the "Job lifecycle" section of the README. The admin panel shows the rules, counts and a removal forecast.
 - Never commit `.env*` (all ignored except `.env.example`).
 
 ### First-time setup

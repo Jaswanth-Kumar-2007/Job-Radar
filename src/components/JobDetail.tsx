@@ -99,7 +99,7 @@ export default function JobDetail({ id, onClose, onSkill, standalone = false }: 
         </div>
       </header>
       <div className="row actions">
-        <a className="btn primary applybtn" href={job.url} target="_blank" rel="noopener noreferrer">Apply on company site <span className="circ"><Icon name="out" size={15} /></span></a>
+        <a className="btn primary applybtn" href={job.url} target="_blank" rel="noopener noreferrer">Apply on company site <span className="circ"><Icon name="out" size={15} /></span></a> <a className="btn" href={process.env.NEXT_PUBLIC_RESUME_BUILDER_URL || "https://github.com/Jaswanth-Kumar-2007/Resume-Builder"} target="_blank" rel="noopener noreferrer">Make your resume ↗</a>
         <IconButton icon="heart" label={saved.has(job.id) ? "Saved — click to remove" : "Save job"} active={saved.has(job.id)} onClick={() => toggleSaved(job.id)} />
         <IconButton icon="check" label={applied.has(job.id) ? "Marked as applied" : "Mark as applied"} active={applied.has(job.id)} onClick={() => toggleApplied(job.id)} fill={false} />
         <IconButton icon="share" label={copied ? "Link copied!" : "Copy link"} active={copied} onClick={share} fill={false} />

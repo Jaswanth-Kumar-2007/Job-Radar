@@ -4,15 +4,19 @@ name: Fetch jobs
 # This workflow has no schedule of its own: GitHub drops and delays scheduled runs, and two schedules (this one and the keep-alive)
 # used to fetch everything twice in a row. Now one place decides.
 #
-# How often each company is fetched: REFRESH_MINUTES below = 6.75 days, so a company fetched in this run is due again at the check just after
-# a week. A company that fails is retried after RETRY_MINUTES (11 hours, so the next 12-hour check picks it up), 3 times, then the wait doubles
-# up to a week (MAX_BACKOFF_MINUTES). A retry run only fetches the companies that are due, so it is short.
+# How often each company is fetched (the scan plan, src/lib/scanPlan.ts): one round per week, repeating every 4 weeks from the day of the first scan.
+#   week 1 = full pass: every company not scanned yet this week, first category first (companies.md), then the second category, until the time budget ends
+#   week 2 = leftover pass: only what week 1 did not get done (failed or left off), first category first
+#   week 3 = like week 1, week 4 = like week 2
+# A company that fails is not retried in the same week; the next pass starts with it. Jobs first seen 28 days ago are removed (JOB_MAX_AGE_DAYS).
+# Live feeds with their own refreshMinutes (Remotive, Arbeitnow, ...) keep their short interval.
 #
-# Each job runs on its own machine with its own IP address, which spreads the load and keeps Workday (it limits per IP) from throttling everything:
-#   main      = every source except Workday, plus the company sync, cleanup, notifications and the "last run" stamp
-#   workday-0 = half of the Workday companies   (SHARD 0/2)
-#   workday-1 = the other half of them          (SHARD 1/2)
-# Work is claimed through database leases, so the jobs never fetch the same company twice.
+# Nine jobs run in parallel, each on its own machine with its own IP address (spreads the load; Workday limits per IP):
+#   main      = shard 0 of 4 of every source except Workday and browser sites, plus the company sync, cleanup, notifications and the "last run" stamp
+#   api-1..3  = shards 1, 2, 3 of those same sources
+#   workday-0..2 = a third of the Workday companies each
+#   browser-0..1 = half of the browser-rendered career sites each (they need Chromium, so they are slower)
+# Work is claimed through database leases, so the jobs never fetch the same company twice, and inside every job the first category goes first.
 # Each job saves what it did (fetched, failed, rate-limited) to the database; the admin panel adds them up on the Companies tab.
 # Writes to the jobs database (JOBS_DATABASE_URL) and reads/writes accounts only for notifications (DATABASE_URL).
 # If you use one database for everything, leave JOBS_DATABASE_URL unset.
@@ -23,20 +27,26 @@ jobs:
   ingest:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 65
     strategy:
       fail-fast: false                 # one job failing must not stop the others
       matrix:
         include:
-          - { name: main,      role: main,   only: "",        skip: "workday", shard: "",    conc: "8" }
-          - { name: workday-0, role: worker, only: "workday", skip: "",        shard: "0/2", conc: "3" }
-          - { name: workday-1, role: worker, only: "workday", skip: "",        shard: "1/2", conc: "3" }
+          - { name: main,      role: main,   only: "",        skip: "workday,browser", shard: "0/4", conc: "8", pw: false }
+          - { name: api-1,     role: worker, only: "",        skip: "workday,browser", shard: "1/4", conc: "8", pw: false }
+          - { name: api-2,     role: worker, only: "",        skip: "workday,browser", shard: "2/4", conc: "8", pw: false }
+          - { name: api-3,     role: worker, only: "",        skip: "workday,browser", shard: "3/4", conc: "8", pw: false }
+          - { name: workday-0, role: worker, only: "workday", skip: "",                shard: "0/3", conc: "3", pw: false }
+          - { name: workday-1, role: worker, only: "workday", skip: "",                shard: "1/3", conc: "3", pw: false }
+          - { name: workday-2, role: worker, only: "workday", skip: "",                shard: "2/3", conc: "3", pw: false }
+          - { name: browser-0, role: worker, only: "browser", skip: "",                shard: "0/2", conc: "2", pw: true }
+          - { name: browser-1, role: worker, only: "browser", skip: "",                shard: "1/2", conc: "2", pw: true }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci --ignore-scripts
-      - if: matrix.role == 'main'      # only the main job scrapes browser-rendered sites
+      - if: matrix.pw                  # only the browser jobs need Chromium
         run: npx playwright install --with-deps chromium
       - run: npx tsx scripts/cron-run.ts
         env:
@@ -50,13 +60,41 @@ jobs:
           JOBS_DATABASE_URL: ${{ secrets.JOBS_DATABASE_URL }}
           INGEST_CONCURRENCY: ${{ matrix.conc }}
           DESC_MAX: "1200"
-          JOB_MAX_AGE_DAYS: "30"
-          REFRESH_MINUTES: "9720"      # fetched again about a week later (6.75 days, so the check after 7 days finds it due)
-          RETRY_MINUTES: "660"         # a failed company is retried 11 hours later: the 12-hour check starts that run
-          MAX_BACKOFF_MINUTES: "10080" # a company that keeps failing waits longer each time, up to one week
-          CRON_MAX_MINUTES: "30"       # stop starting new companies here (what is left is picked up by the next check)
+          JOB_MAX_AGE_DAYS: "28"
+          CRON_MAX_MINUTES: "45"       # stop starting new companies here; what is left is picked up by the next pass (next week)
           DRAIN_SECONDS: "150"         # then wait at most this long for running ones, so cleanup always runs
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          ADMIN_ALERT_EMAIL: ${{ secrets.ADMIN_ALERT_EMAIL }}
+          SITE_URL: ${{ vars.SITE_URL }}
           MUSE_API_KEY: ${{ secrets.MUSE_API_KEY }}
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
           JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
+  # After all scan jobs end (also when some failed): one line in LOGBOOK.md (finished day, round, companies fetched, next scan) and the same facts for the admin panel.
+  # Needs "Read and write permissions" for workflows in the repository settings (Settings, Actions, General) if the push is refused.
+  logbook:
+    needs: ingest
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npx tsx scripts/logbook.ts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JOBS_DATABASE_URL: ${{ secrets.JOBS_DATABASE_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - name: Commit the logbook
+        run: |
+          git config user.name "job-radar-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add LOGBOOK.md
+          git diff --cached --quiet && exit 0
+          git commit -m "logbook: scan run ${{ github.run_id }}"
+          for i in 1 2 3; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0; sleep 5; done
+          echo "Could not push the logbook (branch protection or token permissions)."; exit 1

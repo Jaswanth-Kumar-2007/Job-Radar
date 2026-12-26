@@ -1,0 +1,13 @@
+# Dependabot (free, built into GitHub): opens a pull request when a dependency or a GitHub Action has an update or a security fix.
+# Needs "Dependabot alerts" and "Dependabot security updates" switched on once in Settings, Code security.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch: { update-types: [minor, patch] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

@@ -6,6 +6,11 @@ export class HttpError extends Error {
 
 const UA = "JobRadar/1.0 (+open job aggregator; respects robots/ToS of public job APIs)";
 
+/** HTML (or other non-JSON) came back where the API should have answered JSON. Not parsed, never treated as an empty job list. */
+export class InvalidResponseError extends Error {
+  constructor(url: string) { super(`INVALID_RESPONSE: ${new URL(url).host} returned HTML instead of JSON`); }
+}
+
 /** The host answered 429/503 repeatedly: slow down. Not the company's fault, so it is never counted as a failure. */
 export class RateLimitError extends HttpError {
   constructor(status: number, url: string, public retryAfterMs: number) { super(status, url); this.message = `rate limited by ${new URL(url).host} (HTTP ${status}), backing off ${Math.round(retryAfterMs / 1000)}s`; }
@@ -60,7 +65,14 @@ async function request<T>(url: string, init: RequestInit, parse: "json" | "text"
       }
       if (!r.ok) throw new HttpError(r.status, url);
       noteOk(host);
-      return (parse === "json" ? await r.json() : await r.text()) as T;
+      if (parse === "text") return (await r.text()) as T;
+      const body = await r.text();
+      if (/html/i.test(r.headers.get("content-type") ?? "") || /^\s*</.test(body)) {
+        // An HTML page where JSON was expected is a throttle/bot-challenge/maintenance page, never "zero jobs". Back the host off and retry later.
+        if (host.endsWith(".myworkdayjobs.com")) throw new RateLimitError(429, url, noteRateLimit(host, null));
+        throw new InvalidResponseError(url);
+      }
+      return JSON.parse(body) as T;
     } catch (e) {
       err = e;
       if (e instanceof RateLimitError) continue;            // the shared host cooldown makes the next waitTurn() sleep long enough

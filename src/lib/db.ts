@@ -60,7 +60,7 @@ function makeFailover(url: string, fallbackUrls: string, state: FoState): Pool {
  * both sides cannot run in one database and throws, which is why those cases are split into two queries in code.
  */
 const REF = (names: string) => new RegExp(`\\b(?:from|join|into|update|table)\\s+(?:only\\s+)?(?:public\\.)?(?:${names})\\b`, "i"); // table references only (user_prefs has a column called "companies")
-const USER_T = REF("users|sessions|user_jobs|user_prefs|user_follows|notifications");
+const USER_T = REF("users|sessions|user_jobs|user_prefs|user_follows|notifications|company_reviews");
 const JOB_T = REF("companies|jobs|job_sources|job_expiry|meta|live_events");
 const split = !!process.env.JOBS_DATABASE_URL;
 const stUsers: FoState = { downUntil: 0, using: "primary", lastError: "" };
@@ -178,6 +178,9 @@ ALTER TABLE jobs ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS content_hash TEXT;
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS dedupe_key TEXT;
 ALTER TABLE companies ADD COLUMN IF NOT EXISTS first_scraped_at TIMESTAMPTZ;
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS tier SMALLINT NOT NULL DEFAULT 2;      -- 1 = first category (companies.md), 2 = the rest; decides scan order only, never shown to users
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS not_possible TEXT;                 -- set from "[not possible: reason]" in companies.md: no public feed or blocked for bots; skipped by the scan unless an admin forces it
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS scan_force BOOLEAN NOT NULL DEFAULT false; -- admin "Fetch now": scan even if already covered this round
 CREATE INDEX IF NOT EXISTS jobs_employment ON jobs (employment_type) WHERE status='open';
 CREATE INDEX IF NOT EXISTS jobs_workmode ON jobs (work_mode) WHERE status='open';
 CREATE INDEX IF NOT EXISTS jobs_dedupe ON jobs (company_key, dedupe_key) WHERE status='open';
@@ -271,6 +274,18 @@ CREATE TABLE IF NOT EXISTS notifications (
   UNIQUE (user_id, dedupe)
 );
 CREATE INDEX IF NOT EXISTS notifications_user ON notifications (user_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS company_reviews (
+  id          BIGSERIAL PRIMARY KEY,
+  company_key TEXT NOT NULL,  -- no FK: companies may live in another database
+  user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  rating      SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  title       TEXT NOT NULL DEFAULT '',
+  body        TEXT NOT NULL DEFAULT '',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (company_key, user_id)
+);
+CREATE INDEX IF NOT EXISTS company_reviews_company ON company_reviews (company_key, created_at DESC);
 
 `;
 export const SCHEMA = JOBS_SCHEMA + USER_SCHEMA; // single-database layout

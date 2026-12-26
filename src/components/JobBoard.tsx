@@ -58,7 +58,7 @@ export default function JobBoard() {
   const [jobId, setJobId] = useState<string | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [meta, setMeta] = useState<{ total: number; page: number; pages: number } | null>(null);
-  const [stats, setStats] = useState<{ openJobs: number; companies: number; newLast24h: number; jobsWithDeadline: number } | null>(null);
+  const [stats, setStats] = useState<{ openJobs: number; companies: number; newLast24h: number; jobsWithDeadline: number; scan?: { week: number; of: number; pass: string; tracked: number; scanned: number; nextRound: string } | null } | null>(null);
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<string | null>(null);
   const [cachedAt, setCachedAt] = useState<number | null>(null);
@@ -200,7 +200,8 @@ export default function JobBoard() {
         <div className="tabs" role="tablist">{TABS.map(([v, label]) => <button key={v} role="tab" aria-selected={f.view === v} className={`tab ${f.view === v ? "on" : ""}`} onClick={() => set({ view: v })}>{label}</button>)}</div>
         {pills.length > 0 && <div className="pillrow">{pills.map((p) => <span key={`${p.k}:${p.v}:${p.label}`} className="pchip">{p.label}<button type="button" className="cbtn" onClick={() => clearPill(p.k, p.v)} aria-label={`Remove ${p.label}`}><Icon name="x" size={11} /></button></span>)}</div>}
         <p className="muted small statline">
-          {meta ? <><b>{meta.total.toLocaleString()}</b> jobs</> : "Loading…"}{stats && <> · {stats.companies.toLocaleString()} companies tracked · {stats.newLast24h.toLocaleString()} new today · {stats.jobsWithDeadline.toLocaleString()} with closing dates</>}{loading && meta && " · updating…"}
+          {meta ? <><b>{meta.total.toLocaleString()}</b> jobs</> : "Loading…"}{stats && <> · {stats.companies.toLocaleString()} companies with open jobs{stats.scan ? ` (${stats.scan.tracked.toLocaleString()} tracked)` : ""} · {stats.newLast24h.toLocaleString()} new today · {stats.jobsWithDeadline.toLocaleString()} with closing dates</>}{loading && meta && " · updating…"}
+          {stats?.scan && <span className="banner" role="status" style={{ display: "block", marginTop: 6 }}>Scan rotation: week <b>{stats.scan.week}</b> of {stats.scan.of} ({stats.scan.pass === "full" ? "full pass" : "leftover pass"}) · <b>{stats.scan.scanned.toLocaleString()}</b> of <b>{stats.scan.tracked.toLocaleString()}</b> companies scanned this round · next round starts {new Date(stats.scan.nextRound).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>}
         </p>
         {problem && <div className="banner warn">⚠ {problem}{cachedAt ? ` (saved ${ago(new Date(cachedAt))})` : ""} <button className="link" onClick={() => load(1, false)}>Retry now</button></div>}
 

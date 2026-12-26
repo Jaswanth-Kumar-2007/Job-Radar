@@ -3,6 +3,7 @@ import { getCompany, searchJobs } from "@/lib/query";
 import { CATEGORY_LABEL, ago, daysLeft } from "@/lib/format";
 import Logo from "@/components/Logo";
 import FollowButton from "@/components/FollowButton";
+import CompanyReviews from "@/components/CompanyReviews";
 export const dynamic = "force-dynamic";
 
 export default async function CompanyPage({ params }: { params: Promise<{ key: string }> }) {
@@ -33,6 +34,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ key: s
           <li className="muted">Updated {ago(c.lastUpdated)}</li></ul>
       </section>
       {c.topSkills.length > 0 && <section className="card"><h3>Skills in demand</h3><div className="skills">{c.topSkills.map((k: string) => <a key={k} className="chip skill" href={`/jobs?company=${c.key}&skill=${encodeURIComponent(k)}`}>{k}</a>)}</div></section>}
+      <CompanyReviews companyKey={c.key} name={c.name} />
       <h2>Open positions</h2>
       <div className="list plain">{jobs.data.length === 0 && <p className="muted">No open jobs right now.</p>}
         {jobs.data.map((j) => { const left = daysLeft(j.deadline); return (

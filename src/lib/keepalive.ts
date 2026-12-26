@@ -8,7 +8,7 @@ import { cleanUrl } from "@/lib/db";
  * without repository activity. The answer to "did the scraper run lately?" comes from GitHub itself (the workflow's run history), not from
  * our database, so a frequent ping (cron-job.org every hour) does not wake Neon and burn its free compute hours.
  *
- * The scraper runs about once a week. If no run succeeded for KEEPALIVE_STALE_MINUTES (8 days), nothing is queued or running and none was
+ * The scraper runs one round per week (see scanPlan.ts). If no run succeeded for KEEPALIVE_STALE_MINUTES (8 days), nothing is queued or running and none was
  * started recently, it re-enables the workflow and starts it. After a run that FAILED it waits 12 hours and starts another one.
  * It also starts the standby copy (sync-standby.yml) when a scrape has finished since the last copy. It is safe to call as often as you like.
  * Needs GITHUB_REPO ("owner/name") and GITHUB_DISPATCH_TOKEN (fine-grained token, Actions: read and write). Without them it does nothing.

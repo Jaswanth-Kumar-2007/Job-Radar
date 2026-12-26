@@ -1,0 +1,731 @@
+[
+  {
+    "name": "Cisco",
+    "slug": "cisco",
+    "ats": "web",
+    "url": "https://jobs.cisco.com/",
+    "website": "https://jobs.cisco.com",
+    "sitemap": "https://careers.cisco.com/global/en/sitemap_index.xml",
+    "linkPattern": "/job/",
+    "maxJobs": 400
+  },
+  {
+    "name": "IBM",
+    "slug": "ibm",
+    "ats": "web",
+    "url": "https://www.ibm.com/careers",
+    "website": "https://ibm.com"
+  },
+  {
+    "name": "Hugging Face",
+    "slug": "huggingface",
+    "ats": "workable",
+    "website": "https://apply.workable.com"
+  },
+  {
+    "name": "AMD",
+    "slug": "amd",
+    "ats": "web",
+    "url": "https://careers.amd.com/",
+    "website": "https://careers.amd.com"
+  },
+  {
+    "name": "Qualcomm",
+    "slug": "qualcomm",
+    "ats": "web",
+    "url": "https://www.qualcomm.com/company/careers",
+    "website": "https://qualcomm.com"
+  },
+  {
+    "name": "Tesla",
+    "slug": "tesla",
+    "ats": "web",
+    "url": "https://www.tesla.com/careers",
+    "website": "https://tesla.com"
+  },
+  {
+    "name": "Google DeepMind",
+    "slug": "google-deepmind",
+    "ats": "web",
+    "url": "https://deepmind.google/about/careers/",
+    "website": "https://deepmind.google"
+  },
+  {
+    "name": "xAI",
+    "slug": "xai",
+    "ats": "web",
+    "url": "https://x.ai/careers",
+    "website": "https://x.ai"
+  },
+  {
+    "name": "AlphaGrep",
+    "slug": "alphagrep",
+    "ats": "web",
+    "url": "https://www.alphagrep.com/",
+    "website": "https://alphagrep.com"
+  },
+  {
+    "name": "Citadel Securities",
+    "slug": "citadel-securities",
+    "ats": "web",
+    "url": "https://www.citadelsecurities.com/careers/",
+    "website": "https://citadelsecurities.com"
+  },
+  {
+    "name": "Susquehanna International Group",
+    "slug": "susquehanna-international-group",
+    "ats": "web",
+    "url": "https://sig.com/careers/",
+    "website": "https://sig.com"
+  },
+  {
+    "name": "Arm",
+    "slug": "arm",
+    "ats": "web",
+    "url": "https://careers.arm.com/",
+    "website": "https://careers.arm.com"
+  },
+  {
+    "name": "Millennium",
+    "slug": "millennium",
+    "ats": "web",
+    "url": "https://www.mlp.com/careers/",
+    "website": "https://mlp.com"
+  },
+  {
+    "name": "TSMC",
+    "slug": "tsmc",
+    "ats": "web",
+    "url": "https://www.tsmc.com/static/english/careers/index.htm",
+    "website": "https://tsmc.com"
+  },
+  {
+    "name": "Mistral AI",
+    "slug": "mistral-ai",
+    "ats": "web",
+    "url": "https://mistral.ai/careers/",
+    "website": "https://mistral.ai"
+  },
+  {
+    "name": "Infineon",
+    "slug": "infineon",
+    "ats": "web",
+    "url": "https://www.infineon.com/careers",
+    "website": "https://infineon.com"
+  },
+  {
+    "name": "STMicroelectronics",
+    "slug": "stmicroelectronics",
+    "ats": "web",
+    "url": "https://www.st.com/content/st_com/en/about/careers.html",
+    "website": "https://st.com"
+  },
+  {
+    "name": "Synopsys",
+    "slug": "synopsys",
+    "ats": "web",
+    "url": "https://careers.synopsys.com/",
+    "website": "https://careers.synopsys.com"
+  },
+  {
+    "name": "Audi",
+    "slug": "audi",
+    "ats": "web",
+    "url": "https://www.audi.com/en/careers.html",
+    "website": "https://audi.com"
+  },
+  {
+    "name": "BMW Group",
+    "slug": "bmw-group",
+    "ats": "web",
+    "url": "https://www.bmwgroup.jobs/",
+    "website": "https://bmwgroup.jobs"
+  },
+  {
+    "name": "Porsche",
+    "slug": "porsche",
+    "ats": "web",
+    "url": "https://jobs.porsche.com/",
+    "website": "https://jobs.porsche.com"
+  },
+  {
+    "name": "Siemens",
+    "slug": "siemens",
+    "ats": "web",
+    "url": "https://jobs.siemens.com/",
+    "website": "https://jobs.siemens.com"
+  },
+  {
+    "name": "Volkswagen Group",
+    "slug": "volkswagen-group",
+    "ats": "web",
+    "url": "https://careers.volkswagen-group.com/",
+    "website": "https://careers.volkswagen-group.com"
+  },
+  {
+    "name": "Mercedes-Benz",
+    "slug": "mercedes-benz",
+    "ats": "web",
+    "url": "https://group.mercedes-benz.com/careers/",
+    "website": "https://group.mercedes-benz.com"
+  },
+  {
+    "name": "Sony",
+    "slug": "sony",
+    "ats": "web",
+    "url": "https://www.sony.com/en/SonyInfo/Careers/",
+    "website": "https://sony.com"
+  },
+  {
+    "name": "Samsung",
+    "slug": "samsung",
+    "ats": "web",
+    "url": "https://www.samsungcareers.com/",
+    "website": "https://samsungcareers.com"
+  },
+  {
+    "name": "Nokia",
+    "slug": "nokia",
+    "ats": "web",
+    "url": "https://www.nokia.com/about-us/careers/",
+    "website": "https://nokia.com"
+  },
+  {
+    "name": "OnePlus",
+    "slug": "oneplus",
+    "ats": "web",
+    "url": "https://www.oneplus.com/careers",
+    "website": "https://oneplus.com"
+  },
+  {
+    "name": "Ericsson",
+    "slug": "ericsson",
+    "ats": "web",
+    "url": "https://www.ericsson.com/en/careers",
+    "website": "https://ericsson.com"
+  },
+  {
+    "name": "ABB",
+    "slug": "abb",
+    "ats": "web",
+    "url": "https://careers.abb/",
+    "website": "https://careers.abb",
+    "sitemap": "https://careers.abb/global/en/sitemap_index.xml",
+    "linkPattern": "/job/",
+    "maxJobs": 400
+  },
+  {
+    "name": "LG Electronics",
+    "slug": "lgelectronics",
+    "ats": "greenhouse",
+    "website": "https://careers.lg.com"
+  },
+  {
+    "name": "PhonePe",
+    "slug": "phonepe",
+    "ats": "web",
+    "url": "https://www.phonepe.com/careers/",
+    "website": "https://phonepe.com"
+  },
+  {
+    "name": "Zomato",
+    "slug": "zomato",
+    "ats": "web",
+    "url": "https://www.eternal.com/",
+    "website": "https://eternal.com"
+  },
+  {
+    "name": "Flipkart",
+    "slug": "flipkart",
+    "ats": "web",
+    "url": "https://www.flipkartcareers.com/",
+    "website": "https://flipkartcareers.com"
+  },
+  {
+    "name": "Chargebee",
+    "slug": "chargebee",
+    "ats": "web",
+    "url": "https://www.chargebee.com/careers/",
+    "website": "https://chargebee.com"
+  },
+  {
+    "name": "Juspay",
+    "slug": "juspay",
+    "ats": "web",
+    "url": "https://juspay.io/careers",
+    "website": "https://juspay.io"
+  },
+  {
+    "name": "Ola Electric",
+    "slug": "ola-electric",
+    "ats": "web",
+    "url": "https://www.olaelectric.com/careers",
+    "website": "https://olaelectric.com"
+  },
+  {
+    "name": "Barclays",
+    "slug": "barclays",
+    "ats": "web",
+    "url": "https://search.jobs.barclays/",
+    "website": "https://search.jobs.barclays"
+  },
+  {
+    "name": "Goldman Sachs",
+    "slug": "goldman-sachs",
+    "ats": "web",
+    "url": "https://www.goldmansachs.com/careers/",
+    "website": "https://goldmansachs.com"
+  },
+  {
+    "name": "JPMorgan Chase",
+    "slug": "jpmorgan-chase",
+    "ats": "web",
+    "url": "https://careers.jpmorgan.com/",
+    "website": "https://careers.jpmorgan.com"
+  },
+  {
+    "name": "Morgan Stanley",
+    "slug": "morgan-stanley",
+    "ats": "web",
+    "url": "https://www.morganstanley.com/careers",
+    "website": "https://morganstanley.com"
+  },
+  {
+    "name": "BlackRock",
+    "slug": "blackrock",
+    "ats": "web",
+    "url": "https://careers.blackrock.com/",
+    "website": "https://careers.blackrock.com",
+    "sitemap": "https://careers.blackrock.com/sitemap.xml",
+    "linkPattern": "/job/",
+    "maxJobs": 400
+  },
+  {
+    "name": "HSBC",
+    "slug": "hsbc",
+    "ats": "web",
+    "url": "https://www.hsbc.com/careers",
+    "website": "https://hsbc.com"
+  },
+  {
+    "name": "Bloomberg",
+    "slug": "bloomberg",
+    "ats": "web",
+    "url": "https://www.bloomberg.com/company/careers/",
+    "website": "https://bloomberg.com"
+  },
+  {
+    "name": "Bank of America",
+    "slug": "bank-of-america",
+    "ats": "web",
+    "url": "https://careers.bankofamerica.com/",
+    "website": "https://careers.bankofamerica.com",
+    "sitemap": "https://careers.bankofamerica.com/sitemap.xml",
+    "linkPattern": "/job-detail/",
+    "maxJobs": 400
+  },
+  {
+    "name": "Fidelity",
+    "slug": "fidelity",
+    "ats": "web",
+    "url": "https://jobs.fidelity.com/",
+    "website": "https://jobs.fidelity.com"
+  },
+  {
+    "name": "PayPal",
+    "slug": "paypal",
+    "ats": "web",
+    "url": "https://careers.pypl.com/",
+    "website": "https://careers.pypl.com"
+  },
+  {
+    "name": "Visa",
+    "slug": "visa-visa",
+    "ats": "workday",
+    "tenant": "visa",
+    "wd": "wd5",
+    "site": "visa",
+    "website": "https://www.visa.com"
+  },
+  {
+    "name": "Deutsche Bank",
+    "slug": "deutsche-bank",
+    "ats": "web",
+    "url": "https://careers.db.com/",
+    "website": "https://careers.db.com"
+  },
+  {
+    "name": "HCLTech",
+    "slug": "hcltech",
+    "ats": "web",
+    "url": "https://www.hcltech.com/careers",
+    "website": "https://hcltech.com"
+  },
+  {
+    "name": "Cognizant",
+    "slug": "cognizant",
+    "ats": "web",
+    "url": "https://careers.cognizant.com/",
+    "website": "https://careers.cognizant.com"
+  },
+  {
+    "name": "Capgemini",
+    "slug": "capgemini",
+    "ats": "web",
+    "url": "https://www.capgemini.com/careers/",
+    "website": "https://capgemini.com"
+  },
+  {
+    "name": "LTIMindtree",
+    "slug": "ltimindtree",
+    "ats": "web",
+    "url": "https://www.ltimindtree.com/careers/",
+    "website": "https://ltimindtree.com"
+  },
+  {
+    "name": "Deloitte",
+    "slug": "deloitte",
+    "ats": "web",
+    "url": "https://www.deloitte.com/global/en/careers.html",
+    "website": "https://deloitte.com"
+  },
+  {
+    "name": "Tata Consultancy Services",
+    "slug": "tata-consultancy-services",
+    "ats": "web",
+    "url": "https://www.tcs.com/careers/india",
+    "website": "https://tcs.com"
+  },
+  {
+    "name": "EY",
+    "slug": "ey",
+    "ats": "web",
+    "url": "https://www.ey.com/en_in/careers",
+    "website": "https://ey.com"
+  },
+  {
+    "name": "Tech Mahindra",
+    "slug": "tech-mahindra",
+    "ats": "web",
+    "url": "https://careers.techmahindra.com/",
+    "website": "https://careers.techmahindra.com"
+  },
+  {
+    "name": "Persistent Systems",
+    "slug": "persistent-systems",
+    "ats": "web",
+    "url": "https://www.persistent.com/careers/",
+    "website": "https://persistent.com"
+  },
+  {
+    "name": "Optifye",
+    "slug": "optifye",
+    "ats": "web",
+    "url": "https://www.optifye.ai/jobs",
+    "website": "https://optifye.ai"
+  },
+  {
+    "name": "I'mbesideyou",
+    "slug": "i-mbesideyou",
+    "ats": "web",
+    "url": "https://www.imbesideyou.com/",
+    "website": "https://imbesideyou.com"
+  },
+  {
+    "name": "Outdoo AI",
+    "slug": "outdoo-ai",
+    "ats": "web",
+    "url": "https://www.outdoo.ai/positions/sr-ai-engineer",
+    "website": "https://outdoo.ai"
+  },
+  {
+    "name": "Jurin AI",
+    "slug": "jurin-ai",
+    "ats": "web",
+    "url": "https://www.jurin.ai/career",
+    "website": "https://jurin.ai"
+  },
+  {
+    "name": "Rippling",
+    "slug": "rippling",
+    "ats": "web",
+    "url": "https://www.rippling.com/careers/engineering-india",
+    "website": "https://rippling.com"
+  },
+  {
+    "name": "Sarvam AI",
+    "slug": "sarvam-ai",
+    "ats": "web",
+    "url": "https://www.sarvam.ai/careers",
+    "website": "https://sarvam.ai"
+  },
+  {
+    "name": "Zepto",
+    "slug": "zepto",
+    "ats": "web",
+    "url": "https://www.zepto.com/careers",
+    "website": "https://zepto.com"
+  },
+  {
+    "name": "Dream11",
+    "slug": "dream11",
+    "ats": "web",
+    "url": "https://www.dream11.com/careers",
+    "website": "https://dream11.com"
+  },
+  {
+    "name": "gStride AI",
+    "slug": "gstride-ai",
+    "ats": "web",
+    "url": "https://www.gstride.ai/careers/ai-product-engineer/",
+    "website": "https://gstride.ai"
+  },
+  {
+    "name": "Balerion AI",
+    "slug": "balerion-ai",
+    "ats": "web",
+    "url": "https://balerion.ai/careers/ai-engineer/",
+    "website": "https://balerion.ai"
+  },
+  {
+    "name": "BlackBuck",
+    "slug": "blackbuck",
+    "ats": "web",
+    "url": "https://www.blackbuck.com/careers",
+    "website": "https://blackbuck.com"
+  },
+  {
+    "name": "InCred",
+    "slug": "incred",
+    "ats": "web",
+    "url": "https://www.incred.com/careers",
+    "website": "https://incred.com"
+  },
+  {
+    "name": "Ather Energy",
+    "slug": "ather-energy",
+    "ats": "web",
+    "url": "https://www.atherenergy.com/careers",
+    "website": "https://atherenergy.com"
+  },
+  {
+    "name": "Reliance Industries",
+    "slug": "reliance-industries",
+    "ats": "web",
+    "url": "https://www.ril.com/careers",
+    "website": "https://ril.com"
+  },
+  {
+    "name": "Life Insurance Corporation of India",
+    "slug": "life-insurance-corporation-of-india",
+    "ats": "web",
+    "url": "https://licindia.in/careers",
+    "website": "https://licindia.in"
+  },
+  {
+    "name": "State Bank of India",
+    "slug": "state-bank-of-india",
+    "ats": "web",
+    "url": "https://sbi.co.in/web/careers",
+    "website": "https://sbi.co.in"
+  },
+  {
+    "name": "Indian Oil Corporation",
+    "slug": "indian-oil-corporation",
+    "ats": "web",
+    "url": "https://iocl.com/pages/careers-overview",
+    "website": "https://iocl.com"
+  },
+  {
+    "name": "Oil and Natural Gas Corporation",
+    "slug": "oil-and-natural-gas-corporation",
+    "ats": "web",
+    "url": "https://www.ongcindia.com/web/eng/career",
+    "website": "https://ongcindia.com"
+  },
+  {
+    "name": "Tata Motors",
+    "slug": "tata-motors",
+    "ats": "web",
+    "url": "https://www.tatamotors.com/careers/",
+    "website": "https://tatamotors.com"
+  },
+  {
+    "name": "Bharat Petroleum",
+    "slug": "bharat-petroleum",
+    "ats": "web",
+    "url": "https://www.bharatpetroleum.in/careers/current-openings.aspx",
+    "website": "https://bharatpetroleum.in"
+  },
+  {
+    "name": "HDFC Bank",
+    "slug": "hdfc-bank",
+    "ats": "web",
+    "url": "https://www.hdfc.bank.in/careers",
+    "website": "https://hdfc.bank.in"
+  },
+  {
+    "name": "ICICI Bank",
+    "slug": "icici-bank",
+    "ats": "web",
+    "url": "https://www.icicicareers.com/CareerApplicant/Career/home/",
+    "website": "https://icicicareers.com"
+  },
+  {
+    "name": "Larsen & Toubro",
+    "slug": "larsen-toubro",
+    "ats": "web",
+    "url": "https://www.larsentoubro.com/careers",
+    "website": "https://larsentoubro.com"
+  },
+  {
+    "name": "Hindalco Industries",
+    "slug": "hindalco-industries",
+    "ats": "web",
+    "url": "https://www.hindalco.com/work-with-us",
+    "website": "https://hindalco.com"
+  },
+  {
+    "name": "Mahindra & Mahindra",
+    "slug": "mahindra-mahindra",
+    "ats": "web",
+    "url": "https://www.mahindra.com/career",
+    "website": "https://mahindra.com"
+  },
+  {
+    "name": "Tata Steel",
+    "slug": "tata-steel",
+    "ats": "web",
+    "url": "https://www.tatasteel.com/careers/",
+    "website": "https://tatasteel.com"
+  },
+  {
+    "name": "Bharti Airtel",
+    "slug": "bharti-airtel",
+    "ats": "web",
+    "url": "https://www.airtel.in/careers/",
+    "website": "https://airtel.in"
+  },
+  {
+    "name": "Oracle",
+    "slug": "oracle-hcm",
+    "ats": "oraclehcm",
+    "host": "eeho.fa.us2.oraclecloud.com",
+    "site": "CX_45001",
+    "website": "https://www.oracle.com"
+  },
+  {
+    "name": "American Express",
+    "slug": "american-express-hcm",
+    "ats": "oraclehcm",
+    "host": "egug.fa.us2.oraclecloud.com",
+    "site": "CX_1",
+    "website": "https://www.americanexpress.com"
+  },
+  {
+    "name": "KPMG",
+    "slug": "kpmg-hcm",
+    "ats": "oraclehcm",
+    "host": "ejgk.fa.em2.oraclecloud.com",
+    "site": "CX_3",
+    "website": "https://kpmg.com"
+  },
+  {
+    "name": "Texas Instruments",
+    "slug": "texas-instruments-hcm",
+    "ats": "oraclehcm",
+    "host": "edbz.fa.us2.oraclecloud.com",
+    "site": "CX",
+    "website": "https://www.ti.com"
+  },
+  {
+    "name": "Accenture",
+    "slug": "accenture-AccentureCareers",
+    "ats": "workday",
+    "tenant": "accenture",
+    "wd": "wd103",
+    "site": "AccentureCareers",
+    "website": "https://www.accenture.com"
+  },
+  {
+    "name": "Analog Devices",
+    "slug": "analogdevices-External",
+    "ats": "workday",
+    "tenant": "analogdevices",
+    "wd": "wd1",
+    "site": "External",
+    "website": "https://www.analog.com"
+  },
+  {
+    "name": "BrowserStack",
+    "slug": "browserstack-External",
+    "ats": "workday",
+    "tenant": "browserstack",
+    "wd": "wd3",
+    "site": "External",
+    "website": "https://www.browserstack.com"
+  },
+  {
+    "name": "Cadence",
+    "slug": "cadence-External_Careers",
+    "ats": "workday",
+    "tenant": "cadence",
+    "wd": "wd1",
+    "site": "External_Careers",
+    "website": "https://www.cadence.com"
+  },
+  {
+    "name": "Fractal Analytics",
+    "slug": "fractal-Careers",
+    "ats": "workday",
+    "tenant": "fractal",
+    "wd": "wd1",
+    "site": "Careers",
+    "website": "https://fractal.ai"
+  },
+  {
+    "name": "Mastercard",
+    "slug": "mastercard-CorporateCareers",
+    "ats": "workday",
+    "tenant": "mastercard",
+    "wd": "wd1",
+    "site": "CorporateCareers",
+    "website": "https://www.mastercard.com"
+  },
+  {
+    "name": "Postman",
+    "slug": "postman-careers",
+    "ats": "workday",
+    "tenant": "postman",
+    "wd": "wd108",
+    "site": "careers",
+    "website": "https://www.postman.com"
+  },
+  {
+    "name": "PwC",
+    "slug": "pwc-US_Entry_Level_Careers",
+    "ats": "workday",
+    "tenant": "pwc",
+    "wd": "wd3",
+    "site": "US_Entry_Level_Careers",
+    "website": "https://www.pwc.in"
+  },
+  {
+    "name": "Razorpay",
+    "slug": "razorpaysoftwareprivatelimited",
+    "ats": "greenhouse",
+    "website": "https://razorpay.com"
+  },
+  {
+    "name": "Bosch",
+    "slug": "BoschGroup",
+    "ats": "smartrecruiters",
+    "website": "https://www.bosch.com"
+  },
+  {
+    "name": "Atlan",
+    "slug": "atlan",
+    "ats": "ashby",
+    "website": "https://atlan.com"
+  }
+]
