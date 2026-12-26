@@ -23,7 +23,7 @@
     "@neon/env": "^2.1.32",
     "@neon/realtime": "^0.3.0",
     "@sentry/nextjs": "^11.29.0",
-    "next": "^15.1.0",
+    "next": "^16.5.3",
     "node-cron": "^3.0.3",
     "pg": "^8.13.1",
     "playwright": "^1.66.1",
