@@ -43,7 +43,7 @@ jobs:
           - { name: browser-1, role: worker, only: "browser", skip: "",                shard: "1/2", conc: "2", pw: true }
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci --ignore-scripts
       - if: matrix.pw                  # only the browser jobs need Chromium
@@ -81,7 +81,7 @@ jobs:
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci --ignore-scripts
       - run: npx tsx scripts/logbook.ts
